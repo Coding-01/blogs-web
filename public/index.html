@@ -3,113 +3,83 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>xiaowan.uk</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <title>XIAOWAN.UK · 随笔与技术笔记</title>
   <style>
-    body { max-width: 960px; margin: 0 auto; padding: 20px; font-family: -apple-system, sans-serif; color: #222; line-height: 1.7; background: #fafafa; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1f4e78; padding-bottom: 12px; margin-bottom: 20px; }
-    header h1 { margin: 0; font-size: 24px; color: #1f4e78; cursor: pointer; }
-    .layout { display: flex; gap: 25px; }
-    .content { flex: 1; background: #fff; padding: 20px; border: 1px solid #e5e5e5; }
-    .aside { width: 240px; flex-shrink: 0; }
-    .box { background: #fff; border: 1px solid #e5e5e5; padding: 15px; margin-bottom: 15px; }
-    .box h3 { margin: 0 0 10px 0; font-size: 15px; border-bottom: 1px solid #eee; padding-bottom: 6px; color: #1f4e78; }
-    .post-item { border-bottom: 1px dashed #ddd; padding: 15px 0; }
-    .post-title { font-size: 18px; font-weight: bold; color: #1f4e78; cursor: pointer; }
-    .post-title:hover { text-decoration: underline; }
-    .post-meta { font-size: 12px; color: #888; margin: 5px 0; }
-    .md-body img { max-width: 100%; border: 1px solid #ddd; display: block; margin: 10px 0; }
-    .md-body pre {
-      background: #1e242b;
-      color: #e6edf3;
-      border-left: 4px solid #3b82f6;
-      border-top: 2px solid #0f172a;
-      border-bottom: 2px solid #0f172a;
-      padding: 12px 14px;
-      overflow-x: auto;
-      border-radius: 3px;
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; }
+    body { background: #fff; color: #333; line-height: 1.6; }
+    .header { max-width: 900px; margin: 0 auto; padding: 24px 20px 14px; border-bottom: 1px solid #e5eef7; display: flex; justify-content: space-between; align-items: baseline; }
+    .site-title { font-size: 22px; font-weight: bold; color: #2b6695; text-decoration: none; }
+    .container { max-width: 900px; margin: 0 auto; padding: 18px 20px; display: flex; gap: 28px; }
+    .main { flex: 1; }
+    .sidebar { width: 180px; flex-shrink: 0; }
+    .side-title { font-size: 13px; font-weight: bold; color: #2b547e; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid #e5eef7; }
+    .cat-item { display: block; padding: 5px 8px; color: #2b547e; text-decoration: none; font-size: 13px; cursor: pointer; border-radius: 2px; }
+    .cat-item:hover, .cat-item.active { background: #eef5fc; font-weight: bold; }
+    .post-list { list-style: none; }
+    .post-item { padding: 10px 4px; border-bottom: 1px solid #f0f4f8; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .post-link { color: #1f4e78; text-decoration: none; font-size: 15px; font-weight: 500; }
+    .post-link:hover { text-decoration: underline; }
+    .post-date { color: #888; font-size: 12px; flex-shrink: 0; }
+    @media (max-width: 700px) {
+      .container { flex-direction: column; }
+      .sidebar { width: 100%; }
     }
-    .md-body code { font-family: "JetBrains Mono", "Fira Code", Consolas, monospace; }
-    input[type="email"] { width: 100%; padding: 6px; box-sizing: border-box; margin-bottom: 8px; border: 1px solid #ccc; }
-    button { width: 100%; padding: 7px; background: #1f4e78; color: #fff; border: none; cursor: pointer; }
   </style>
 </head>
 <body>
+  <div class="header">
+    <a class="site-title" href="/">XIAOWAN.UK</a>
+  </div>
 
-<header>
-  <h1 onclick="loadList(0)">xiaowan.uk</h1>
-</header>
-
-<div class="layout">
-  <div class="content" id="mainArea">加载中...</div>
-  <div class="aside">
-    <div class="box">
-      <h3>分类</h3>
-      <div id="catBox"></div>
+  <div class="container">
+    <div class="main">
+      <ul class="post-list" id="postList"></ul>
     </div>
-    <div class="box">
-      <h3>邮箱订阅</h3>
-      <input type="email" id="subEmail" placeholder="输入邮箱..." />
-      <button onclick="subscribe()">订阅</button>
+    <div class="sidebar">
+      <div class="side-title">分类</div>
+      <div id="categoryList"></div>
     </div>
   </div>
-</div>
 
-<script>
-  window.onload = () => {
-    loadCategories();
-    loadList(0);
-  };
+  <script>
+    let activeCat = '0';
 
-  function renderMdSafe(md) {
-    if (window.marked && typeof window.marked.parse === 'function') {
-      return window.marked.parse(md || '');
+    async function loadCategories() {
+      const res = await fetch('/api/public/categories');
+      const data = await res.json();
+      const box = document.getElementById('categoryList');
+      const allCls = activeCat === '0' ? 'cat-item active' : 'cat-item';
+      let html = `<a class="${allCls}" onclick="selectCategory('0')">全部</a>`;
+      (data.categories || []).forEach((c) => {
+        const cls = String(activeCat) === String(c.id) ? 'cat-item active' : 'cat-item';
+        html += `<a class="${cls}" onclick="selectCategory('${c.id}')">${c.name} (${c.count})</a>`;
+      });
+      box.innerHTML = html;
     }
-    return (md || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-  }
 
-  async function loadCategories() {
-    const res = await fetch('/api/public/categories');
-    const { categories } = await res.json();
-    document.getElementById('catBox').innerHTML =
-      `<div style="cursor:pointer;margin-bottom:5px;" onclick="loadList(0)">全部</div>` +
-      (categories || []).map(c => `<div style="cursor:pointer;margin-bottom:5px;color:#1f4e78;" onclick="loadList(${c.id})">${c.name} (${c.count})</div>`).join('');
-  }
+    async function loadPosts(cat = '0') {
+      const query = cat && cat !== '0' ? `?cat=${encodeURIComponent(cat)}` : '';
+      const res = await fetch(`/api/public/posts${query}`);
+      const data = await res.json();
+      const list = document.getElementById('postList');
+      list.innerHTML = (data.posts || []).map((p) => `
+        <li class="post-item">
+          <a class="post-link" href="/post/${p.id}">${p.title}</a>
+          <span class="post-date">${p.created_at || ''}</span>
+        </li>
+      `).join('');
+    }
 
-  async function loadList(catId) {
-    const res = await fetch(`/api/public/posts?cat=${catId}`);
-    const { posts } = await res.json();
-    document.getElementById('mainArea').innerHTML = (posts && posts.length) ? posts.map(p => `
-      <div class="post-item">
-        <div class="post-title" onclick="readPost(${p.id})">${p.title}</div>
-        <div class="post-meta">发布于 ${p.created_at}</div>
-        <div class="md-body" style="color:#333;font-size:14px;">${renderMdSafe(p.summary || '')}</div>
-      </div>
-    `).join('') : '暂无公开文章';
-  }
+    async function selectCategory(cat) {
+      activeCat = cat;
+      await loadCategories();
+      await loadPosts(cat);
+    }
 
-  async function readPost(id) {
-    const res = await fetch(`/api/public/posts/${id}`);
-    const { post } = await res.json();
-    document.getElementById('mainArea').innerHTML = `
-      <div style="margin-bottom:15px;"><a href="javascript:loadList(0)" style="color:#1f4e78;">← 返回</a></div>
-      <h2 style="margin-top:0;">${post.title}</h2>
-      <div class="post-meta">发布时间: ${post.created_at}</div>
-      <hr style="border:none;border-top:1px solid #eee;margin:15px 0;" />
-      <div class="md-body">${renderMdSafe(post.content_md)}</div>
-    `;
-  }
-
-  async function subscribe() {
-    const email = document.getElementById('subEmail').value;
-    const res = await fetch('/api/public/subscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
-    });
-    const data = await res.json();
-    alert(data.message || data.error);
-  }
-</script>
+    window.onload = async () => {
+      await loadCategories();
+      await loadPosts('0');
+    };
+  </script>
 </body>
 </html>

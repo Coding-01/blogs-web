@@ -138,8 +138,6 @@
   <div class="sidebar">
     <div class="side-title">内容管理</div>
     <a class="side-item" onclick="createNewPost()">+ 新建随笔 (.md)</a>
-    <a class="side-item" onclick="importMdFile()">导入本地 .md</a>
-    <a class="side-item" onclick="exportCurrentMd()">导出当前 .md</a>
     <a class="side-item" onclick="openListView('draft')">草稿箱</a>
     <a class="side-item" onclick="openListView('trash')">回收站</a>
 
@@ -214,12 +212,11 @@
   </div>
 </div>
 
-<input type="file" id="mdFileInput" accept=".md,.txt" style="display:none" onchange="handleMdImport(event)" />
-
 <script>
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
+  let currentListStatus = 'published';
   let currentFilterCategoryId = null;
   let currentFilterCategoryName = '';
   let cachedCategories = [];
@@ -764,22 +761,23 @@
   }
 
   async function openListView(status, opts = {}) {
+    currentListStatus = status || 'published';
     currentFilterCategoryId = null;
     currentFilterCategoryName = '';
     if (!opts.skipHash) {
-      setAdminHash({ view: 'list', status });
+      setAdminHash({ view: 'list', status: currentListStatus });
     }
-    switchListTab(status);
+    switchListTab(currentListStatus);
     document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
     document.getElementById('listPanelTitle').textContent =
-      status === 'published' ? '已发布文章列表' : (status === 'draft' ? '草稿箱列表' : '回收站列表');
+      currentListStatus === 'published' ? '已发布文章列表' : (currentListStatus === 'draft' ? '草稿箱列表' : '回收站列表');
     document.getElementById('editorView').style.display = 'none';
     document.getElementById('listView').style.display = 'block';
-    const res = await fetch(`/api/admin/posts?status=${status}`, {
+    const res = await fetch(`/api/admin/posts?status=${currentListStatus}`, {
       headers: getAdminHeaders()
     });
     const { posts } = await res.json();
-    renderPostRows(posts, status);
+    renderPostRows(posts, currentListStatus);
   }
 
   async function openCategoryView(catId, catName, opts = {}) {
@@ -828,31 +826,10 @@
       headers: getAdminHeaders()
     });
     if (currentFilterCategoryId) {
-      openCategoryView(currentFilterCategoryId, currentFilterCategoryName, { skipHash: true });
+      await openCategoryView(currentFilterCategoryId, currentFilterCategoryName, { skipHash: true });
     } else {
-      openListView(hard ? 'trash' : 'published', { skipHash: true });
+      await openListView(currentListStatus, { skipHash: true });
     }
-  }
-
-  function exportCurrentMd() {
-    const title = document.getElementById('postTitle').value || 'untitled';
-    const blob = new Blob([`# ${title}\n\n${vditor.getValue()}`], { type: 'text/markdown;charset=utf-8' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${title}.md`;
-    a.click();
-  }
-
-  function importMdFile() { document.getElementById('mdFileInput').click(); }
-  function handleMdImport(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      document.getElementById('postTitle').value = file.name.replace(/\.md$/i, '');
-      vditor.setValue(ev.target.result);
-    };
-    reader.readAsText(file);
   }
 </script>
 </body>
