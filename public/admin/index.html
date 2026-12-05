@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <title>XIAOWAN.UK · 随笔与技术笔记</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
-  <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css)" />
+  <script src="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js)"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
     body { background: #fff; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
@@ -19,7 +19,7 @@
     .side-item { padding: 6px 16px; cursor: pointer; color: #2b547e; display: block; text-decoration: none; }
     .side-item:hover { background: #e5eef7; text-decoration: underline; }
     .main { flex: 1; padding: 12px 20px; position: relative; min-width: 0; display: flex; flex-direction: column; }
-    .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 10px; }
+    .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 10px; flex-shrink: 0; }
     .form-group { margin-bottom: 10px; position: relative; }
     .form-label { display: block; margin-bottom: 4px; font-weight: bold; }
     input[type="text"], select { width: 100%; padding: 6px 10px; border: 1px solid #b5cce4; border-radius: 2px; outline: none; }
@@ -31,19 +31,19 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 编写区与预览区颜色明显区分，且仅用于实时预览 */
+    /* 编写区与预览区颜色明显区分，预览区仅作实时预览 */
     .vditor-sv .vditor-sv__edit {
       background-color: #ffffff !important;
       border-right: 2px solid #5c8ec6 !important;
     }
     .vditor-sv .vditor-sv__preview {
-      background-color: #eef3f9 !important;
+      background-color: #e7eff8 !important;
       border-left: 2px solid #5c8ec6 !important;
     }
 
     #vditor.split-horizontal .vditor-content {
       flex-direction: column !important;
-      height: 560px !important;
+      height: 520px !important;
     }
     #vditor.split-horizontal .vditor-sv__edit {
       width: 100% !important;
@@ -107,12 +107,6 @@
       background: #2b6695;
       border-color: #79c0ff;
       color: #fff;
-    }
-
-    /* 缩放页面时保证底部个人分类与按钮完整可见 */
-    @media (max-height: 820px) {
-      #vditor { height: 340px !important; }
-      #vditor.split-horizontal .vditor-content { height: 380px !important; }
     }
 
     #maskModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
@@ -212,6 +206,7 @@
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
+  let hasTriggeredFirstFence = false;
 
   const typeLabelMap = {
     essay: '随笔',
@@ -221,37 +216,26 @@
 
   function toggleSplitDirection() {
     document.getElementById('vditor').classList.toggle('split-horizontal');
+    fitViewportOnScale();
   }
 
   function updatePanelHeader() {
     const label = typeLabelMap[currentPostType] || '随笔';
-    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...';
-    document.getElementById('panelTitle').innerHTML =
-      `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
-  }
-
-  function adjustEditorHeightOnScale() {
-    if (!vditor) return;
-    const availH = window.innerHeight - 360;
-    const targetH = Math.max(240, Math.min(520, availH));
-    const el = document.getElementById('vditor');
-    if (el && !el.classList.contains('split-horizontal')) {
-      el.style.height = `${targetH}px`;
-    }
+    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...'; document.getElementById('panelTitle').innerHTML = `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`; }  // 页面缩放时动态适配编辑器高度，保证“个人分类”始终在可视范围内 function fitViewportOnScale() { const el = document.getElementById('vditor'); if (!el) return; const isHoriz = el.classList.contains('split-horizontal'); const usable = window.innerHeight - 365; const h = Math.max(200, Math.min(isHoriz ? 520 : 480, usable)); el.style.height = `${h}px`;
   }
 
   window.onload = async () => {
     await loadCategories();
     initVditor();
     setupCodeBlockHelpers();
-    adjustEditorHeightOnScale();
-    window.addEventListener('resize', adjustEditorHeightOnScale);
+    fitViewportOnScale();
+    window.addEventListener('resize', fitViewportOnScale);
     await createNewPost();
   };
 
   function initVditor() {
     vditor = new Vditor('vditor', {
-      height: 520,
+      height: 480,
       mode: 'sv',
       placeholder: '在此使用 Markdown 编写内容...',
       cache: { enable: false },
@@ -261,36 +245,11 @@
             const cleanBlob = await openMaskEditor(file);
             if (!cleanBlob) continue;
             const url = await uploadToR2Direct(cleanBlob);
-            if (url) vditor.insertValue(`\n![截图](${url})\n`);
-          }
-          return null;
-        }
-      }
-    });
-  }
-
-  function setupCodeBlockHelpers() {
-    const picker = document.getElementById('langPicker');
-    const editorRoot = document.getElementById('vditor');
-
-    function getCaretPos() {
-      const sel = window.getSelection();
-      if (!sel || !sel.rangeCount) return { x: 220, y: 260 };
-      const rect = sel.getRangeAt(0).getBoundingClientRect();
-      return {
-        x: rect.left || 220,
-        y: (rect.bottom || 260) + 6
-      };
-    }
-
-    function showLangPicker() {
-      const pos = getCaretPos();
-      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
+            if (url) vditor.insertValue(`\n![截图](${url})\n`); } return null; } } }); }  function setupCodeBlockHelpers() { const picker = document.getElementById('langPicker'); const editorRoot = document.getElementById('vditor');  function getCaretPos() { const sel = window.getSelection(); if (!sel \vert{}\vert{} !sel.rangeCount) return { x: 220, y: 260 }; const rect = sel.getRangeAt(0).getBoundingClientRect(); return { x: rect.left \vert{}\vert{} 220, y: (rect.bottom \vert{}\vert{} 260) + 6 }; }  function showLangPicker() { const pos = getCaretPos(); picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
       picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
       picker.style.display = 'flex';
     }
 
-    // 仅替换首行 ``` 为 ```<lang>，不额外添加闭合行，也不在已有闭合围栏时生成第二对
     window.applyFenceLang = function(lang) {
       picker.style.display = 'none';
       const raw = vditor.getValue();
@@ -309,22 +268,19 @@
       }
     });
 
-    // 仅在首次输入完整 ``` 且当前未形成闭合对时弹出语言选择；删改后补齐第三个 ` 时不生成第二对
+    // 仅在首次输入完整 ``` 时触发语言选择；删改反引号再补齐第三个 ` 时不再触发或生成第二对
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
         const val = vditor.getValue();
-        const fenceMatches = val.match(/^```.*$/gm) || [];
-        if (fenceMatches.length === 1 && linesHasBareFence(val)) {
+        const fenceLines = val.split('\n').filter((l) => l.trim().startsWith('```'));
+        if (!hasTriggeredFirstFence && fenceLines.length === 1 && fenceLines[0].trim() === '```') {
+          hasTriggeredFirstFence = true;
           showLangPicker();
         } else {
           picker.style.display = 'none';
         }
       }
     });
-
-    function linesHasBareFence(val) {
-      return val.split('\n').some((l) => l.trim() === '```');
-    }
 
     editorRoot.addEventListener('paste', (e) => {
       const clipboard = e.clipboardData;
@@ -368,11 +324,13 @@
   }
 
   async function createNewPost() {
+    hasTriggeredFirstFence = false;
     document.getElementById('editorView').style.display = 'flex';
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
     if (vditor) vditor.setValue('');
     updatePanelHeader();
+    fitViewportOnScale();
     const res = await fetch('/api/admin/posts/init', { method: 'POST' });
     const data = await res.json();
     currentPostId = data.id;
@@ -476,7 +434,7 @@
       updatePanelHeader();
       document.getElementById('editorView').style.display = 'flex';
       document.getElementById('listView').style.display = 'none';
-      adjustEditorHeightOnScale();
+      fitViewportOnScale();
       if (vditor) {
         vditor.focus();
       }
@@ -516,7 +474,7 @@
     vditor.setValue(post.content_md);
     document.getElementById('editorView').style.display = 'flex';
     document.getElementById('listView').style.display = 'none';
-    adjustEditorHeightOnScale();
+    fitViewportOnScale();
   }
 
   async function deletePost(id, hard) {
