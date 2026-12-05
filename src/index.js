@@ -149,6 +149,20 @@ async function queryWithViewsFallback(env, sqlWithViews, sqlWithoutViews, binds)
   }
 }
 
+async function deletePostAndMedia(env, userId, postId) {
+  if (!postId) return;
+  const { results } = await env.DB.prepare(
+    `SELECT r2_key FROM post_media WHERE post_id = ? AND user_id = ?`
+  ).bind(postId, userId).all();
+  for (const item of results || []) {
+    if (env.BUCKET && item.r2_key) {
+      await env.BUCKET.delete(item.r2_key);
+    }
+  }
+  await env.DB.prepare(`DELETE FROM post_media WHERE post_id = ? AND user_id = ?`).bind(postId, userId).run();
+  await env.DB.prepare(`DELETE FROM posts WHERE id = ? AND user_id = ?`).bind(postId, userId).run();
+}
+
 async function cleanupUnusedPostMedia(env, userId, postId, contentMd) {
   if (!postId) return;
   const mdText = contentMd || '';
@@ -165,6 +179,44 @@ async function cleanupUnusedPostMedia(env, userId, postId, contentMd) {
       }
       await env.DB.prepare(`DELETE FROM post_media WHERE id = ? AND user_id = ?`).bind(item.id, userId).run();
     }
+  }
+}
+
+async function cleanupDraftsAndTrashRedundancy(env, userId, currentPostId, publishedTitle, status) {
+  if (!env.DB) return;
+
+  // 1. 发布时删掉同标题的旧草稿
+  const cleanTitle = String(publishedTitle || '').trim();
+  if (status === 'published' && cleanTitle) {
+    const { results: dupDrafts } = await env.DB.prepare(
+      `SELECT id FROM posts WHERE user_id = ? AND status = 'draft' AND id != ? AND trim(title) = ?`
+    ).bind(userId, currentPostId || 0, cleanTitle).all();
+    for (const d of dupDrafts || []) {
+      await deletePostAndMedia(env, userId, d.id);
+    }
+  }
+
+  // 2. 清理草稿箱中的空草稿（排除当前正在编辑的文章）
+  const { results: drafts } = await env.DB.prepare(
+    `SELECT id, title, content_md FROM posts WHERE user_id = ? AND status = 'draft' AND id != ?`
+  ).bind(userId, currentPostId || 0).all();
+  for (const draft of drafts || []) {
+    const t = String(draft.title || '').trim();
+    const c = String(draft.content_md || '').trim();
+    const isEmptyTitle = !t || t === '无标题草稿';
+    if (isEmptyTitle && !c) {
+      await deletePostAndMedia(env, userId, draft.id);
+    } else {
+      await cleanupUnusedPostMedia(env, userId, draft.id, draft.content_md);
+    }
+  }
+
+  // 3. 清理回收站中未被正引用的无用 R2 图片
+  const { results: trashed } = await env.DB.prepare(
+    `SELECT id, content_md FROM posts WHERE user_id = ? AND status = 'trash'`
+  ).bind(userId).all();
+  for (const item of trashed || []) {
+    await cleanupUnusedPostMedia(env, userId, item.id, item.content_md);
   }
 }
 
@@ -239,19 +291,23 @@ async function handleApi(request, env, reqUrl) {
 
   if (method === 'POST' && path === '/api/admin/posts/save') {
     const { id, title, content_md, category_id, post_type, status } = await request.json();
+    const targetStatus = status || 'published';
+    let savedId = id;
     if (id) {
       await env.DB.prepare(
         `UPDATE posts SET title = ?, content_md = ?, category_id = ?, post_type = ?, status = ?, updated_at = CURRENT_TIMESTAMP
          WHERE id = ? AND user_id = ?`
-      ).bind(title, content_md, category_id || 1, post_type || 'essay', status || 'published', id, userId).run();
+      ).bind(title, content_md, category_id || 1, post_type || 'essay', targetStatus, id, userId).run();
       await cleanupUnusedPostMedia(env, userId, id, content_md);
-      return jsonResponse({ success: true, id });
+    } else {
+      const row = await env.DB.prepare(
+        `INSERT INTO posts (user_id, title, content_md, category_id, post_type, status) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
+      ).bind(userId, title, content_md, category_id || 1, post_type || 'essay', targetStatus).first();
+      savedId = row.id;
+      await cleanupUnusedPostMedia(env, userId, savedId, content_md);
     }
-    const row = await env.DB.prepare(
-      `INSERT INTO posts (user_id, title, content_md, category_id, post_type, status) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
-    ).bind(userId, title, content_md, category_id || 1, post_type || 'essay', status || 'published').first();
-    await cleanupUnusedPostMedia(env, userId, row.id, content_md);
-    return jsonResponse({ success: true, id: row.id });
+    await cleanupDraftsAndTrashRedundancy(env, userId, savedId, title, targetStatus);
+    return jsonResponse({ success: true, id: savedId });
   }
 
   if (method === 'GET' && path === '/api/admin/posts') {
@@ -298,14 +354,7 @@ async function handleApi(request, env, reqUrl) {
       ).bind(postId, userId).run();
       return jsonResponse({ success: true });
     }
-    const { results } = await env.DB.prepare(
-      `SELECT r2_key FROM post_media WHERE post_id = ? AND user_id = ?`
-    ).bind(postId, userId).all();
-    for (const item of results) {
-      await env.BUCKET.delete(item.r2_key);
-    }
-    await env.DB.prepare(`DELETE FROM post_media WHERE post_id = ? AND user_id = ?`).bind(postId, userId).run();
-    await env.DB.prepare(`DELETE FROM posts WHERE id = ? AND user_id = ?`).bind(postId, userId).run();
+    await deletePostAndMedia(env, userId, postId);
     return jsonResponse({ success: true });
   }
 
