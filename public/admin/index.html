@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>xiaowan · 随笔与技术笔记</title>
+  <title>xiaowan.uk · 随笔与技术笔记</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
   <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
   <style>
@@ -44,13 +44,28 @@
     .title-link:hover { text-decoration: underline; }
     .publish-banner { background: #eef6ff; border: 1px solid #5c8ec6; padding: 10px 12px; margin-bottom: 12px; border-radius: 3px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
+    /* Typora Night 样式：后台编辑区与预览区同步 */
+    .vditor {
+      border: 1px solid #2b2f33 !important;
+    }
     .vditor-sv .vditor-sv__edit {
-      background-color: #ffffff !important;
-      border-right: 2px solid #5c8ec6 !important;
+      background-color: #363b40 !important;
+      color: #c8cfd8 !important;
+      border-right: 2px solid #262a2e !important;
+      caret-color: #ffffff !important;
+    }
+    .vditor-sv .vditor-sv__edit .vditor-sv__marker--heading,
+    .vditor-sv .vditor-sv__edit span[data-type="heading"] {
+      color: #d8dee9 !important;
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+    }
+    .vditor-sv .vditor-sv__edit .vditor-sv__marker {
+      color: #7aa2f7 !important;
     }
     .vditor-sv .vditor-sv__preview {
-      background-color: #e7eff8 !important;
-      border-left: 2px solid #5c8ec6 !important;
+      background-color: #363b40 !important;
+      border-left: 2px solid #262a2e !important;
+      padding: 24px 32px !important;
     }
     .vditor-sv .vditor-sv__preview .vditor-preview__action {
       display: none !important;
@@ -64,52 +79,142 @@
       width: 100% !important;
       height: 50% !important;
       border-right: none !important;
-      border-bottom: 3px solid #5c8ec6 !important;
+      border-bottom: 3px solid #262a2e !important;
     }
     #vditor.split-horizontal .vditor-sv__preview {
       width: 100% !important;
       height: 50% !important;
       border-left: none !important;
-      border-top: 3px solid #5c8ec6 !important;
+      border-top: 3px solid #262a2e !important;
     }
 
+    /* 预览区域严格匹配 Typora 截图 */
+    .vditor-reset {
+      background-color: #363b40 !important;
+      color: #c8cfd8 !important;
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+      font-size: 16px !important;
+      line-height: 1.75 !important;
+    }
+    .vditor-reset h1 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+      font-size: 36px !important;
+      font-weight: 600 !important;
+      color: #d8dee9 !important;
+      border-bottom: none !important;
+      margin: 12px 0 22px !important;
+      padding-bottom: 0 !important;
+      letter-spacing: 1px;
+    }
+    .vditor-reset h2 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+      font-size: 24px !important;
+      font-weight: 700 !important;
+      color: #d8dee9 !important;
+      border-bottom: none !important;
+      margin: 22px 0 18px !important;
+      padding-bottom: 0 !important;
+    }
+    .vditor-reset h3, .vditor-reset h4, .vditor-reset h5, .vditor-reset h6 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+      color: #d8dee9 !important;
+      border-bottom: none !important;
+    }
+    .vditor-reset p {
+      color: #c8cfd8 !important;
+      margin-bottom: 14px !important;
+    }
+    .vditor-reset blockquote {
+      border-left: 3px solid #636b73 !important;
+      background: transparent !important;
+      color: #9aa2ac !important;
+      padding: 2px 0 2px 16px !important;
+      margin: 16px 0 16px 24px !important;
+    }
+    .vditor-reset blockquote p {
+      color: #9aa2ac !important;
+      margin-bottom: 0 !important;
+    }
+    .vditor-reset :not(pre) > code {
+      background-color: #2b2f33 !important;
+      color: #c8cfd8 !important;
+      padding: 2px 6px !important;
+      border-radius: 2px !important;
+      font-family: Consolas, "Courier New", monospace !important;
+    }
     .vditor-sv .vditor-sv__marker--pre,
     .vditor-sv pre.vditor-sv__pre,
     .vditor-ir pre.vditor-ir__marker--pre,
     .vditor-wysiwyg pre {
-      background-color: #161b22 !important;
-      color: #e6edf3 !important;
-      border: 2px solid #2b6695 !important;
-      border-top: 4px solid #58a6ff !important;
-      border-bottom: 4px solid #58a6ff !important;
-      border-radius: 4px !important;
-      padding: 10px 12px !important;
+      background-color: #2b2f33 !important;
+      color: #c8cfd8 !important;
+      border: none !important;
+      border-radius: 2px !important;
+      padding: 12px 16px !important;
+      font-family: Consolas, "Courier New", monospace !important;
     }
-    .vditor-preview pre code,
+    .vditor-reset pre {
+      position: relative !important;
+      background-color: #2b2f33 !important;
+      color: #c8cfd8 !important;
+      border: none !important;
+      border-radius: 2px !important;
+      padding: 14px 18px !important;
+      margin: 18px 0 34px !important;
+      overflow: visible !important;
+    }
     .vditor-reset pre code {
-      background-color: #161b22 !important;
-      color: #e6edf3 !important;
-      border: 2px solid #2b6695 !important;
-      border-radius: 4px !important;
+      background-color: transparent !important;
+      color: #c8cfd8 !important;
+      border: none !important;
+      padding: 0 !important;
+      font-family: "Songti SC", "SimSun", Consolas, monospace !important;
+      font-size: 15px !important;
+      display: block !important;
+      overflow-x: auto !important;
+    }
+    .vditor-reset pre[data-lang]::after {
+      content: attr(data-lang);
+      position: absolute;
+      right: 0;
+      bottom: -28px;
+      min-width: 110px;
+      text-align: center;
+      background-color: #2b2f33;
+      color: #c8cfd8;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 22px;
+      padding: 1px 14px;
+      border-radius: 2px;
+    }
+    .vditor-reset table th, .vditor-reset table td {
+      border: 1px solid #4c535b !important;
+      color: #c8cfd8 !important;
+      background: #363b40 !important;
+    }
+    .vditor-reset table th {
+      background: #2b2f33 !important;
+      color: #d8dee9 !important;
     }
 
     #langPicker {
       display: none;
       position: fixed;
       z-index: 9998;
-      background: #161b22;
-      border: 1px solid #58a6ff;
+      background: #2b2f33;
+      border: 1px solid #636b73;
       border-radius: 4px;
       padding: 6px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
       gap: 5px;
       flex-wrap: wrap;
       max-width: 360px;
     }
     .lang-chip {
-      background: #21262d;
-      color: #e6edf3;
-      border: 1px solid #30363d;
+      background: #363b40;
+      color: #d8dee9;
+      border: 1px solid #4c535b;
       border-radius: 3px;
       padding: 3px 9px;
       cursor: pointer;
@@ -117,8 +222,7 @@
       font-size: 12px;
     }
     .lang-chip:hover {
-      background: #2b6695;
-      border-color: #79c0ff;
+      background: #4c535b;
       color: #fff;
     }
 
@@ -130,7 +234,7 @@
 <body>
 
 <div class="header">
-  <div class="logo">xiaowan · 随笔与技术笔记</div>
+  <div class="logo">xiaowan.uk · 随笔与技术笔记</div>
   <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看前台</a></div>
 </div>
 
@@ -285,6 +389,21 @@
       currentPostDirKey = generateRandomDirKey();
     }
     return currentPostDirKey;
+  }
+
+  function syncPreviewCodeBadges() {
+    const previewRoot = document.querySelector('#vditor .vditor-sv__preview');
+    if (!previewRoot) return;
+    previewRoot.querySelectorAll('pre').forEach((pre) => {
+      const codeEl = pre.querySelector('code');
+      const cls = codeEl ? (codeEl.className || '') : '';
+      const m = cls.match(/language-([a-zA-Z0-9_-]+)/);
+      if (m && m[1]) {
+        pre.setAttribute('data-lang', m[1]);
+      } else {
+        pre.removeAttribute('data-lang');
+      }
+    });
   }
 
   function escHtml(s) {
@@ -529,10 +648,22 @@
       placeholder: '在此使用 Markdown 编写内容...',
       cache: { enable: false },
       preview: {
-        actions: []
+        actions: [],
+        hljs: {
+          enable: false
+        }
+      },
+      input: () => {
+        setTimeout(syncPreviewCodeBadges, 0);
       },
       after: () => {
         adjustVditorHeightByWindow();
+        syncPreviewCodeBadges();
+        const previewRoot = document.querySelector('#vditor .vditor-sv__preview');
+        if (previewRoot && window.MutationObserver) {
+          const obs = new MutationObserver(() => syncPreviewCodeBadges());
+          obs.observe(previewRoot, { childList: true, subtree: true });
+        }
       },
       upload: {
         accept: 'image/*,.png,.jpg,.jpeg,.webp,.gif',
@@ -596,6 +727,7 @@
         lines[idx] = '```' + lang;
         vditor.setValue(lines.join('\n'));
       }
+      setTimeout(syncPreviewCodeBadges, 0);
       vditor.focus();
     };
 
@@ -624,6 +756,7 @@
           if (cleaned.length !== lines.length) {
             vditor.setValue(cleaned.join('\n'));
           }
+          setTimeout(syncPreviewCodeBadges, 0);
           return;
         }
 
@@ -662,6 +795,7 @@
         } else {
           vditor.insertValue(normalized);
         }
+        setTimeout(syncPreviewCodeBadges, 0);
         return;
       }
 
@@ -674,6 +808,7 @@
         } else {
           vditor.insertValue(normalized);
         }
+        setTimeout(syncPreviewCodeBadges, 0);
       }
     }, true);
   }
@@ -1196,6 +1331,7 @@
     document.getElementById('postTitle').value = post.title;
     document.getElementById('postCategory').value = post.category_id;
     vditor.setValue(post.content_md);
+    setTimeout(syncPreviewCodeBadges, 0);
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     adjustVditorHeightByWindow();

@@ -157,7 +157,8 @@ function renderSimpleMarkdown(md) {
         i += 1;
       }
       const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
-      blocks.push(`<pre><code${cls}>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+      const langAttr = lang ? ` data-lang="${escapeHtml(lang)}"` : '';
+      blocks.push(`<pre${langAttr}><code${cls}>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
       continue;
     }
 
@@ -192,6 +193,16 @@ function renderSimpleMarkdown(md) {
         })
         .join('');
       blocks.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
+      continue;
+    }
+
+    if (/^>\s?/.test(line)) {
+      const quoteLines = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        quoteLines.push(lines[i].replace(/^>\s?/, ''));
+        i += 1;
+      }
+      blocks.push(`<blockquote><p>${renderInlineMarkdown(escapeHtml(quoteLines.join('\n')))}</p></blockquote>`);
       continue;
     }
 
@@ -230,6 +241,7 @@ function renderSimpleMarkdown(md) {
       i < lines.length &&
       lines[i].trim() &&
       !/^```([a-zA-Z0-9_-]*)\s*$/.test(lines[i]) &&
+      !/^>\s?/.test(lines[i]) &&
       !/^(#{1,6})\s+/.test(lines[i]) &&
       !/^[-*]\s+/.test(lines[i]) &&
       !/^\d+\.\s+/.test(lines[i]) &&
@@ -247,7 +259,7 @@ function renderSimpleMarkdown(md) {
 function getThemeFromRequest(request) {
   const cookieHeader = request.headers.get('Cookie') || '';
   const m = cookieHeader.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
-  return m ? m[1] : 'light';
+  return m ? m[1] : 'dark';
 }
 
 function isAdminAuthorized(request, env) {
@@ -875,11 +887,12 @@ async function renderPublicPostPage(request, env, postId) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(post.title)} - xiaowan</title>
+  <title>${escapeHtml(post.title)} - xiaowan.uk</title>
   <style>
     :root {
       --bg: #ffffff;
       --text: #222222;
+      --heading: #111111;
       --muted: #666666;
       --link: #2b6695;
       --border: #e5eef7;
@@ -891,67 +904,168 @@ async function renderPublicPostPage(request, env, postId) {
       --card-border: #e1e8f0;
       --btn-bg: #5c8ec6;
       --btn-hover: #4778b0;
-      --code-bg: #161b22;
-      --code-text: #e6edf3;
+      --code-bg: #2b2f33;
+      --code-text: #c8cfd8;
       --inline-code-bg: #eef3f8;
       --inline-code-text: #1f4e78;
+      --quote-border: #b5cce4;
+      --quote-text: #555555;
       --table-head: #f4f7fb;
     }
 
+    /* Typora Night 暗色主题（与后台预览窗口完全一致） */
     body.dark-theme {
-      --bg: #0d1117;
-      --text: #e6edf3;
-      --muted: #8b949e;
-      --link: #58a6ff;
-      --border: #263241;
-      --box-bg: #131a24;
-      --box-border: #263241;
-      --input-bg: #0d1117;
-      --input-border: #30363d;
-      --card-bg: #0d1117;
-      --card-border: #263241;
-      --btn-bg: #2b6695;
-      --btn-hover: #387db5;
-      --code-bg: #161b22;
-      --code-text: #e6edf3;
-      --inline-code-bg: #1c2430;
-      --inline-code-text: #79c0ff;
-      --table-head: #131a24;
+      --bg: #363b40;
+      --text: #c8cfd8;
+      --heading: #d8dee9;
+      --muted: #9aa2ac;
+      --link: #7aa2f7;
+      --border: #484f57;
+      --box-bg: #2f3439;
+      --box-border: #484f57;
+      --input-bg: #2b2f33;
+      --input-border: #4c535b;
+      --card-bg: #2b2f33;
+      --card-border: #484f57;
+      --btn-bg: #4c535b;
+      --btn-hover: #5c646e;
+      --code-bg: #2b2f33;
+      --code-text: #c8cfd8;
+      --inline-code-bg: #2b2f33;
+      --inline-code-text: #c8cfd8;
+      --quote-border: #636b73;
+      --quote-text: #9aa2ac;
+      --table-head: #2b2f33;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { max-width: 820px; margin: 32px auto 64px; padding: 0 20px; font-family: "Microsoft YaHei", sans-serif; line-height: 1.75; color: var(--text); background: var(--bg); }
-    .top-nav { margin-bottom: 18px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    body {
+      max-width: 820px;
+      margin: 32px auto 64px;
+      padding: 0 24px;
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--text);
+      background: var(--bg);
+    }
+    .top-nav { margin-bottom: 22px; font-size: 13px; font-family: "Microsoft YaHei", sans-serif; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .top-nav a { color: var(--link); text-decoration: none; }
     .top-nav a:hover { text-decoration: underline; }
     .theme-switch { display: inline-flex; border: 1px solid var(--box-border); border-radius: 3px; overflow: hidden; background: var(--box-bg); }
-    .theme-btn { border: none; background: transparent; color: var(--text); padding: 3px 9px; font-size: 12px; font-weight: normal; cursor: pointer; }
+    .theme-btn { border: none; background: transparent; color: var(--text); padding: 3px 9px; font-size: 12px; font-family: "Microsoft YaHei", sans-serif; font-weight: normal; cursor: pointer; }
     .theme-btn + .theme-btn { border-left: 1px solid var(--box-border); }
     .theme-btn.active { background: var(--btn-bg); color: #fff; font-weight: bold; }
-    h1 { margin-bottom: 8px; font-size: 24px; }
-    .meta { color: var(--muted); font-size: 13px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .content h1, .content h2, .content h3, .content h4, .content h5, .content h6 { margin: 20px 0 10px; line-height: 1.4; }
-    .content h2 { font-size: 20px; }
-    .content h3 { font-size: 17px; }
-    .content p { margin-bottom: 14px; white-space: pre-line; }
+
+    body > h1 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 34px;
+      font-weight: 600;
+      color: var(--heading);
+      margin-bottom: 8px;
+      line-height: 1.3;
+    }
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      font-family: "Microsoft YaHei", sans-serif;
+      margin-bottom: 26px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* 正文排版严格对齐 Typora */
+    .content h1 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 36px;
+      font-weight: 600;
+      color: var(--heading);
+      margin: 16px 0 22px;
+      line-height: 1.35;
+      letter-spacing: 1px;
+    }
+    .content h2 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--heading);
+      margin: 22px 0 18px;
+      line-height: 1.4;
+    }
+    .content h3, .content h4, .content h5, .content h6 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      color: var(--heading);
+      margin: 20px 0 12px;
+      line-height: 1.4;
+    }
+    .content p { margin-bottom: 14px; white-space: pre-line; color: var(--text); }
     .content ul, .content ol { margin: 10px 0 14px 24px; }
     .content li { margin-bottom: 6px; }
-    .content :not(pre) > code { font-family: monospace; background: var(--inline-code-bg); color: var(--inline-code-text); padding: 2px 5px; border-radius: 3px; font-size: 0.92em; }
-    .content pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 4px; overflow-x: auto; margin: 14px 0; }
-    .content pre code { font-family: monospace; background: transparent; color: inherit; padding: 0; }
-    .content table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+    .content blockquote {
+      border-left: 3px solid var(--quote-border);
+      padding: 2px 0 2px 16px;
+      margin: 16px 0 16px 24px;
+      color: var(--quote-text);
+    }
+    .content blockquote p {
+      color: var(--quote-text);
+      margin-bottom: 0;
+    }
+    .content :not(pre) > code {
+      font-family: Consolas, "Courier New", monospace;
+      background: var(--inline-code-bg);
+      color: var(--inline-code-text);
+      padding: 2px 6px;
+      border-radius: 2px;
+      font-size: 0.92em;
+    }
+    .content pre {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 18px;
+      border-radius: 2px;
+      margin: 18px 0 34px;
+      overflow: visible;
+    }
+    .content pre code {
+      font-family: "Songti SC", "SimSun", Consolas, monospace;
+      font-size: 15px;
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      display: block;
+      overflow-x: auto;
+    }
+    .content pre[data-lang]::after {
+      content: attr(data-lang);
+      position: absolute;
+      right: 0;
+      bottom: -28px;
+      min-width: 110px;
+      text-align: center;
+      background: var(--code-bg);
+      color: var(--code-text);
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 22px;
+      padding: 1px 14px;
+      border-radius: 2px;
+    }
+    .content table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
     .content th, .content td { border: 1px solid var(--box-border); padding: 8px 10px; text-align: left; }
-    .content th { background: var(--table-head); font-weight: bold; }
-    .box { margin-top: 28px; padding: 16px; border: 1px solid var(--box-border); background: var(--box-bg); border-radius: 3px; }
+    .content th { background: var(--table-head); font-weight: bold; color: var(--heading); }
+
+    .box { margin-top: 32px; padding: 16px; border: 1px solid var(--box-border); background: var(--box-bg); border-radius: 3px; font-family: "Microsoft YaHei", sans-serif; }
     .box h2 { font-size: 15px; color: var(--link); margin-bottom: 10px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
     .field-label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: var(--text); }
     .field-block { margin-bottom: 10px; }
-    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 2px; background: var(--input-bg); color: var(--text); font-size: 13px; }
+    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 2px; background: var(--input-bg); color: var(--text); font-size: 13px; font-family: "Microsoft YaHei", sans-serif; }
     .row input { flex: 1; min-width: 180px; }
     textarea { min-height: 80px; resize: vertical; margin-bottom: 4px; }
     .hint-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
-    button.submit-btn { padding: 7px 14px; background: var(--btn-bg); color: #fff; border: none; border-radius: 2px; cursor: pointer; font-size: 13px; font-weight: bold; }
+    button.submit-btn { padding: 7px 14px; background: var(--btn-bg); color: #fff; border: none; border-radius: 2px; cursor: pointer; font-size: 13px; font-weight: bold; font-family: "Microsoft YaHei", sans-serif; }
     button.submit-btn:hover { background: var(--btn-hover); }
     .msg { font-size: 12px; color: var(--link); margin-top: 6px; min-height: 18px; }
     .comment-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
@@ -964,19 +1078,19 @@ async function renderPublicPostPage(request, env, postId) {
     (function () {
       try {
         var saved = localStorage.getItem('BLOG_BG_THEME');
-        if (saved === 'dark') {
-          document.body.classList.add('dark-theme');
-        } else if (saved === 'light') {
+        if (saved === 'light') {
           document.body.classList.remove('dark-theme');
+        } else {
+          document.body.classList.add('dark-theme');
         }
       } catch (_e) {}
     })();
   </script>
   <div class="top-nav">
-    <a href="/">返回 xiaowan 首页</a>
+    <a href="/">返回 xiaowan.uk 首页</a>
     <div class="theme-switch" role="group" aria-label="背景切换">
+      <button type="button" class="theme-btn ${isDarkInit ? 'active' : ''}" id="btnDark" onclick="setTheme('dark')">Typora深色</button>
       <button type="button" class="theme-btn ${!isDarkInit ? 'active' : ''}" id="btnLight" onclick="setTheme('light')">纯白背景</button>
-      <button type="button" class="theme-btn ${isDarkInit ? 'active' : ''}" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
     </div>
   </div>
   <h1>${escapeHtml(post.title)}</h1>
@@ -1001,12 +1115,13 @@ async function renderPublicPostPage(request, env, postId) {
       </div>
       <div class="field-block">
         <label class="field-label" for="cmtEmail">邮箱 *</label>
-        <input type="email" id="cmtEmail" placeholder="QQ邮箱有可能会被过滤掉" required />
+        <input type="email" id="cmtEmail" placeholder="请留非 QQ 邮箱 (如 name@gmail.com / 域名邮箱)" required />
       </div>
       <div class="field-block">
-        <label class="field-label" for="cmtContent">想法或问题 *</label>
+        <label class="field-label" for="cmtContent">想法或问题 * (至少 15 个字)</label>
         <textarea id="cmtContent" placeholder="写下你的想法或问题 (至少 15 个字)..." oninput="updateCmtCount()" required></textarea>
         <div class="hint-line">
+          <span>不接受 qq.com, 且想法/问题须 15 个字起</span>
           <span id="cmtCharCount">0 / 15 字</span>
         </div>
       </div>
@@ -1042,7 +1157,7 @@ async function renderPublicPostPage(request, env, postId) {
       if (!el || !countEl) return;
       const len = countChars(el.value);
       countEl.textContent = len + ' / ' + MIN_COMMENT_CHARS + ' 字';
-      countEl.style.color = len >= MIN_COMMENT_CHARS ? '#2e7d32' : '';
+      countEl.style.color = len >= MIN_COMMENT_CHARS ? '#7aa2f7' : '';
     }
 
     function getActiveTheme() {
@@ -1051,7 +1166,7 @@ async function renderPublicPostPage(request, env, postId) {
         if (ls === 'dark' || ls === 'light') return ls;
       } catch (_e) {}
       const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
-      return m ? m[1] : 'light';
+      return m ? m[1] : 'dark';
     }
 
     function setTheme(mode) {
