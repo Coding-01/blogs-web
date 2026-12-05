@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <title>XIAOWAN.UK · 随笔与技术笔记</title>
-  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css)" />
-  <script src="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js)"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
     body { background: #fff; color: #333; }
@@ -31,44 +31,50 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 5. 加深代码块颜色，清晰标识起止边界 */
+    /* 确保编辑器及工具栏、左右分栏区域始终完整显示 */
+    #vditor { display: block !important; min-height: 520px; visibility: visible !important; }
+    .vditor-toolbar { display: flex !important; visibility: visible !important; }
+    .vditor-content { display: flex !important; visibility: visible !important; }
+
+    /* 加深代码块底色与边框，清晰区分代码块开始与结尾 */
     .vditor-sv .vditor-sv__marker--pre,
     .vditor-sv pre.vditor-sv__pre,
     .vditor-ir pre.vditor-ir__marker--pre,
     .vditor-wysiwyg pre {
-      background-color: #1b222c !important;
+      background-color: #161b22 !important;
       color: #e6edf3 !important;
       border: 2px solid #2b6695 !important;
-      border-left: 5px solid #4ea1ff !important;
+      border-top: 4px solid #58a6ff !important;
+      border-bottom: 4px solid #58a6ff !important;
       border-radius: 4px !important;
       padding: 10px 12px !important;
     }
     .vditor-preview pre code,
     .vditor-reset pre code {
-      background-color: #1b222c !important;
+      background-color: #161b22 !important;
       color: #e6edf3 !important;
-      border: 1px solid #2b6695 !important;
+      border: 2px solid #2b6695 !important;
       border-radius: 4px !important;
     }
 
-    /* 3. 输入 ``` 时的语言选择浮层 */
+    /* 输入 ``` 时的语言选择浮层 */
     #langPicker {
       display: none;
       position: fixed;
       z-index: 9998;
-      background: #1b222c;
-      border: 1px solid #4ea1ff;
+      background: #161b22;
+      border: 1px solid #58a6ff;
       border-radius: 4px;
       padding: 6px;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3);
       gap: 5px;
       flex-wrap: wrap;
-      max-width: 340px;
+      max-width: 360px;
     }
     .lang-chip {
-      background: #283342;
+      background: #21262d;
       color: #e6edf3;
-      border: 1px solid #3d4d63;
+      border: 1px solid #30363d;
       border-radius: 3px;
       padding: 3px 9px;
       cursor: pointer;
@@ -77,7 +83,7 @@
     }
     .lang-chip:hover {
       background: #2b6695;
-      border-color: #7cc0ff;
+      border-color: #79c0ff;
       color: #fff;
     }
 
@@ -149,7 +155,6 @@
   </div>
 </div>
 
-<!-- 3. 语言快捷选择弹窗 -->
 <div id="langPicker">
   <span class="lang-chip" onclick="applyFenceLang('shell')">shell</span>
   <span class="lang-chip" onclick="applyFenceLang('sh')">sh</span>
@@ -176,6 +181,19 @@
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
+
+  const typeLabelMap = {
+    essay: '随笔',
+    article: '文章',
+    diary: '日记'
+  };
+
+  function updatePanelHeader() {
+    const label = typeLabelMap[currentPostType] || '随笔';
+    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...';
+    document.getElementById('panelTitle').innerHTML =
+      `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
+  }
 
   window.onload = async () => {
     await loadCategories();
@@ -204,25 +222,24 @@
     });
   }
 
-  // 1, 2, 3: 防止特殊符号(如 ~)被转义、修复多空行粘贴时封口 ``` 提前闭合、输入 ``` 弹出语言选择
   function setupCodeBlockHelpers() {
     const picker = document.getElementById('langPicker');
     const editorRoot = document.getElementById('vditor');
 
     function getCaretPos() {
       const sel = window.getSelection();
-      if (!sel || !sel.rangeCount) return { x: 200, y: 200 };
+      if (!sel || !sel.rangeCount) return { x: 220, y: 260 };
       const rect = sel.getRangeAt(0).getBoundingClientRect();
       return {
         x: rect.left || 220,
-        y: (rect.bottom || 220) + 6
+        y: (rect.bottom || 260) + 6
       };
     }
 
     function showLangPicker() {
       const pos = getCaretPos();
-      picker.style.left = `${Math.min(pos.x, window.innerWidth - 360)}px`;
-      picker.style.top = `${Math.min(pos.y, window.innerHeight - 120)}px`;
+      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
+      picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
       picker.style.display = 'flex';
     }
 
@@ -233,7 +250,6 @@
       const idx = lines.findIndex((l) => l.trim() === '```');
       if (idx !== -1) {
         lines[idx] = `\`\`\`${lang}`;
-        // 如果紧跟下一行不是闭合 ```，则在下方预留空行并补上闭合 ```
         const nextLine = lines[idx + 1];
         if (nextLine === undefined || !nextLine.startsWith('```')) {
           lines.splice(idx + 1, 0, '', '```');
@@ -253,52 +269,45 @@
 
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
-        const val = vditor.getValue();
-        const lines = val.split('\n');
+        const lines = vditor.getValue().split('\n');
         if (lines.some((l) => l.trim() === '```')) {
           showLangPicker();
         }
       }
     });
 
-    // 拦截粘贴：避免 ~ 等特殊符号被转义，并防止代码块内多空行导致 ``` 提前封口
+    // 拦截粘贴：保留 ~ 等特殊符号原样不转义，并避免多空行粘贴导致封口 ``` 提前闭合
     editorRoot.addEventListener('paste', (e) => {
       const clipboard = e.clipboardData;
       if (!clipboard) return;
-      // 若剪贴板有图片，走原有图片上传逻辑
       if (clipboard.files && clipboard.files.length > 0) return;
 
       const text = clipboard.getData('text/plain');
       if (!text) return;
 
+      const normalized = text.replace(/\r\n/g, '\n');
       const currentMd = vditor.getValue();
       const fenceCount = (currentMd.match(/^```/gm) || []).length;
       const insideOpenFence = fenceCount % 2 === 1;
 
-      // 当用户处于未闭合代码块中且下面有多余空行/封口时，清理多余闭合行并原样插入文本
       if (insideOpenFence) {
         e.preventDefault();
         e.stopPropagation();
-        const cleanedText = text.replace(/\r\n/g, '\n');
         const lines = currentMd.split('\n');
         const lastOpenIdx = lines.map((l, i) => (l.startsWith('```') ? i : -1)).filter((i) => i >= 0).pop();
         if (lastOpenIdx !== undefined) {
-          // 去掉末尾可能多余的 ``` 行，重新在最底端封口
           const before = lines.slice(0, lastOpenIdx + 1);
           const after = lines.slice(lastOpenIdx + 1).filter((l) => l.trim() !== '```');
-          const merged = [...before, ...after, cleanedText, '```'].join('\n');
-          vditor.setValue(merged);
+          vditor.setValue([...before, ...after, normalized, '```'].join('\n'));
         } else {
-          vditor.insertValue(cleanedText);
+          vditor.insertValue(normalized);
         }
         return;
       }
 
-      // 普通粘贴含 ~ 或命令提示符等特殊字符时，阻止被 Markdown 规则转义为 \~
-      if (/[~`*_#\[\]]/.test(text)) {
+      if (/[~`*_#\[\]]/.test(normalized)) {
         e.preventDefault();
         e.stopPropagation();
-        const normalized = text.replace(/\r\n/g, '\n');
         const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
         if (looksLikeShell) {
           vditor.insertValue(`\n\`\`\`shell\n${normalized}\n\`\`\`\n`);
@@ -314,10 +323,11 @@
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
     if (vditor) vditor.setValue('');
+    updatePanelHeader();
     const res = await fetch('/api/admin/posts/init', { method: 'POST' });
     const data = await res.json();
     currentPostId = data.id;
-    document.getElementById('currentPostIdDisplay').innerText = `post_${currentPostId}`;
+    updatePanelHeader();
   }
 
   function openMaskEditor(file) {
@@ -409,14 +419,18 @@
     loadCategories();
   }
 
+  // 切换“随笔/文章/日记”时保持完整编辑区与分栏状态，绝不隐藏或清空现有输入
   function switchView(view, param, el) {
     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-    el.classList.add('active');
+    if (el) el.classList.add('active');
     if (view === 'editor') {
       currentPostType = param;
-      document.getElementById('panelTitle').innerText = `添加${param === 'essay' ? '随笔' : param === 'article' ? '文章' : '日记'} (ID: post_${currentPostId})`;
+      updatePanelHeader();
       document.getElementById('editorView').style.display = 'block';
       document.getElementById('listView').style.display = 'none';
+      if (vditor) {
+        vditor.focus();
+      }
     } else {
       loadPostList(param);
     }
@@ -446,7 +460,8 @@
     const res = await fetch(`/api/admin/posts/${id}`);
     const { post } = await res.json();
     currentPostId = post.id;
-    document.getElementById('currentPostIdDisplay').innerText = `post_${currentPostId}`;
+    currentPostType = post.post_type || 'essay';
+    updatePanelHeader();
     document.getElementById('postTitle').value = post.title;
     document.getElementById('postCategory').value = post.category_id;
     vditor.setValue(post.content_md);
