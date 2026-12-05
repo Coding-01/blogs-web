@@ -156,7 +156,7 @@
     </div>
     <div class="form-group">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-        <label class="form-label" style="margin-bottom:0;">内容 (支持粘贴截图 -> 弹出本地打码涂抹 -> 剥离EXIF并存至当前文档专属目录)</label>
+        <label class="form-label" style="margin-bottom:0;">内容 (支持粘贴截图 -> 自动剥离EXIF并保持原清晰度存至当前文档专属目录)</label>
         <button type="button" class="btn btn-secondary" style="padding:3px 10px; margin-right:0;" onclick="toggleSplitDirection()">切换横着分栏(上下)</button>
       </div>
       <div id="vditor"></div>
@@ -266,7 +266,7 @@
       upload: {
         handler: async (files) => {
           for (const file of files) {
-            const cleanBlob = await openMaskEditor(file);
+            const cleanBlob = await stripExifKeepQuality(file);
             if (!cleanBlob) continue;
             const url = await uploadToR2Direct(cleanBlob);
             if (url) vditor.insertValue(`\n![截图](${url})\n`);
@@ -316,7 +316,6 @@
       }
     });
 
-    // 围栏已存在时，删掉一个 ` 再补齐不再生成多余的 `` 行，也不再弹浮层
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
         const val = vditor.getValue();
@@ -380,7 +379,7 @@
       if (/[~`*_#\[\]]/.test(normalized)) {
         e.preventDefault();
         e.stopPropagation();
-        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]\vert{}[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
+        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
         if (looksLikeShell) {
           vditor.insertValue('\n```shell\n' + normalized + '\n```\n');
         } else {
@@ -402,37 +401,27 @@
     updatePanelHeader();
   }
 
-  function openMaskEditor(file) {
+  // 直接剥离 EXIF（设备、GPS 坐标等元数据）并保持原宽高与最高画质导出 WebP
+  function stripExifKeepQuality(file) {
     return new Promise((resolve) => {
-      const modal = document.getElementById('maskModal');
-      const canvas = document.getElementById('maskCanvas');
-      const ctx = canvas.getContext('2d');
+      const objectUrl = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
-        canvas.width = img.width;
-        canvas.height = img.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth || img.width;
+        canvas.height = img.naturalHeight || img.height;
+        const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
-        modal.style.display = 'flex';
-        let drawing = false;
-        canvas.onmousedown = (e) => { drawing = true; drawMask(e); };
-        canvas.onmousemove = (e) => { if (drawing) drawMask(e); };
-        canvas.onmouseup = () => { drawing = false; };
-        function drawMask(e) {
-          const rect = canvas.getBoundingClientRect();
-          const x = ((e.clientX - rect.left) * canvas.width) / rect.width;
-          const y = ((e.clientY - rect.top) * canvas.height) / rect.height;
-          ctx.fillStyle = '#111111';
-          ctx.fillRect(x - 15, y - 10, 30, 20);
-        }
-        document.getElementById('confirmUploadBtn').onclick = () => {
-          canvas.toBlob((blob) => {
-            modal.style.display = 'none';
-            resolve(blob);
-          }, 'image/webp', 0.85);
-        };
+        URL.revokeObjectURL(objectUrl);
+        canvas.toBlob((blob) => {
+          resolve(blob);
+        }, 'image/webp', 1.0);
       };
-      img.src = URL.createObjectURL(file);
-      window.closeMaskModal = () => { modal.style.display = 'none'; resolve(null); };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      };
+      img.src = objectUrl;
     });
   }
 
