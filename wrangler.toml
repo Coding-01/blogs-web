@@ -8,8 +8,8 @@ binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "xiaowan-blog-db"
-database_id = "填入你的_D1_database_id"
+database_name = "blog-db"
+database_id = "44f2c66f6cd86f4ae6bd018403c2bf9e"
 
 [[r2_buckets]]
 binding = "BUCKET"
