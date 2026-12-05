@@ -27,24 +27,7 @@ async function createPresignedPutUrl({ endpoint, bucket, key, accessKeyId, secre
   const dateStamp = amzDate.slice(0, 8);
   const region = 'auto';
   const service = 's3';
-  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const canonicalUri = `/${bucket}/${key}`;
-  const host = url.host;
-
-  const queryParams = new URLSearchParams({
-    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
-    'X-Amz-Credential': `${accessKeyId}/${credentialScope}`,
-    'X-Amz-Date': amzDate,
-    'X-Amz-Expires': String(expiresIn),
-    'X-Amz-SignedHeaders': 'host',
-  });
-  queryParams.sort();
-
-  const canonicalRequest = [
-    'PUT',
-    canonicalUri,
-    queryParams.toString(),
-    `host:${host}\n`,
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`; const canonicalUri = `/${bucket}/${key}`; const host = url.host;  const queryParams = new URLSearchParams({ 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${accessKeyId}/${credentialScope}`, 'X-Amz-Date': amzDate, 'X-Amz-Expires': String(expiresIn), 'X-Amz-SignedHeaders': 'host', }); queryParams.sort();  const canonicalRequest = [ 'PUT', canonicalUri, queryParams.toString(), `host:${host}\n`,
     'host',
     'UNSIGNED-PAYLOAD',
   ].join('\n');
@@ -56,14 +39,7 @@ async function createPresignedPutUrl({ endpoint, bucket, key, accessKeyId, secre
     await sha256Hex(canonicalRequest),
   ].join('\n');
 
-  const kDate = await hmacSha256(`AWS4${secretKey}`, dateStamp);
-  const kRegion = await hmacSha256(kDate, region);
-  const kService = await hmacSha256(kRegion, service);
-  const kSigning = await hmacSha256(kService, 'aws4_request');
-  const signature = toHex(await hmacSha256(kSigning, stringToSign));
-
-  queryParams.set('X-Amz-Signature', signature);
-  return `${url.origin}${canonicalUri}?${queryParams.toString()}`;
+  const kDate = await hmacSha256(`AWS4${secretKey}`, dateStamp); const kRegion = await hmacSha256(kDate, region); const kService = await hmacSha256(kRegion, service); const kSigning = await hmacSha256(kService, 'aws4_request'); const signature = toHex(await hmacSha256(kSigning, stringToSign));  queryParams.set('X-Amz-Signature', signature); return `${url.origin}${canonicalUri}?${queryParams.toString()}`;
 }
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -81,20 +57,166 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
-function renderSimpleMarkdown(md) {
-  let html = escapeHtml(md || '');
-  html = html.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_m, lang, code) => {
-    const cls = lang ? ` class="language-${lang}"` : '';
-    return `<pre><code${cls}>${code.trimEnd()}</code></pre>`;
+function splitTableRow(line) {
+  let trimmed = line.trim();
+  if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+  if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+  return trimmed.split('|').map((cell) => cell.trim());
+}
+
+function isTableDelimiterLine(line) {
+  const cells = splitTableRow(line);
+  if (!cells.length) return false;
+  return cells.every((c) => /^:?-{3,}:?$/.test(c));
+}
+
+function getColumnAlignments(delimiterLine) {
+  return splitTableRow(delimiterLine).map((c) => {
+    const left = c.startsWith(':');
+    const right = c.endsWith(':');
+    if (left && right) return 'center';
+    if (right) return 'right';
+    if (left) return 'left';
+    return '';
   });
-  html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_m, alt, url) => {
+}
+
+function renderInlineMarkdown(escapedText) {
+  let out = escapedText;
+  out = out.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_m, alt, url) => {
     return `<img src="${url}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:12px 0;" />`;
   });
-  html = html.replace(/^### (.*)$/gm, '<h3>$1</h3>');
-  html = html.replace(/^## (.*)$/gm, '<h2>$1</h2>');
-  html = html.replace(/^# (.*)$/gm, '<h1>$1</h1>');
-  html = html.replace(/\n{2,}/g, '</p><p>');
-  return `<p>${html}</p>`;
+  out = out.replace(/`([^`\n]+)`/g, (_m, code) => `<code>${code}</code>`);
+  out = out.replace(/\*\*([^*\n]+)\*\*/g, (_m, bold) => `<strong>${bold}</strong>`);
+  return out;
+}
+
+// 严格按标准 Markdown 语法解析块级与行内结构
+function renderSimpleMarkdown(md) {
+  const normalized = String(md || '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  const blocks = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+
+    // 空行跳过
+    if (!line.trim()) {
+      i += 1;
+      continue;
+    }
+
+    // 1. 围栏代码块 ```lang
+    const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+    if (fenceMatch) {
+      const lang = fenceMatch[1];
+      const codeLines = [];
+      i += 1;
+      while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length && /^```\s*$/.test(lines[i])) {
+        i += 1;
+      }
+      const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
+      blocks.push(`<pre><code${cls}>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+      continue;
+    }
+
+    // 2. 标准 Markdown 表格（表头 + 分隔行 + 数据行）
+    if (
+      line.includes('|') &&
+      i + 1 < lines.length &&
+      isTableDelimiterLine(lines[i + 1])
+    ) {
+      const headers = splitTableRow(line);
+      const aligns = getColumnAlignments(lines[i + 1]);
+      i += 2;
+      const bodyRows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes('|') && !isTableDelimiterLine(lines[i])) {
+        bodyRows.push(splitTableRow(lines[i]));
+        i += 1;
+      }
+      const thHtml = headers
+        .map((h, idx) => {
+          const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+          return `<th${al}>${renderInlineMarkdown(escapeHtml(h))}</th>`;
+        })
+        .join('');
+      const trHtml = bodyRows
+        .map((row) => {
+          const tds = headers
+            .map((_h, idx) => {
+              const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+              return `<td${al}>${renderInlineMarkdown(escapeHtml(row[idx] || ''))}</td>`;
+            })
+            .join('');
+          return `<tr>${tds}</tr>`;
+        })
+        .join('');
+      blocks.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
+      continue;
+    }
+
+    // 3. 标题 (# ~ ######)
+    const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      blocks.push(`<h${level}>${renderInlineMarkdown(escapeHtml(headingMatch[2]))}</h${level}>`);
+      i += 1;
+      continue;
+    }
+
+    // 4. 无序列表 (- / *)
+    if (/^[-*]\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        const text = lines[i].replace(/^[-*]\s+/, '');
+        items.push(`<li>${renderInlineMarkdown(escapeHtml(text))}</li>`);
+        i += 1;
+      }
+      blocks.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+
+    // 5. 有序列表 (1. )
+    if (/^\d+\.\s+/.test(line)) {
+      const items = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        const text = lines[i].replace(/^\d+\.\s+/, '');
+        items.push(`<li>${renderInlineMarkdown(escapeHtml(text))}</li>`);
+        i += 1;
+      }
+      blocks.push(`<ol>${items.join('')}</ol>`);
+      continue;
+    }
+
+    // 6. 普通段落（连续非空行合并为同一段落）
+    const paraLines = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() &&
+      !/^```([a-zA-Z0-9_-]*)\s*$/.test(lines[i]) &&
+      !/^(#{1,6})\s+/.test(lines[i]) &&
+      !/^[-*]\s+/.test(lines[i]) &&
+      !/^\d+\.\s+/.test(lines[i]) &&
+      !(lines[i].includes('|') && i + 1 < lines.length && isTableDelimiterLine(lines[i + 1]))
+    ) {
+      paraLines.push(lines[i]);
+      i += 1;
+    }
+    blocks.push(`<p>${renderInlineMarkdown(escapeHtml(paraLines.join('\n')))}</p>`);
+  }
+
+  return blocks.join('\n');
+}
+
+function getThemeFromRequest(request) {
+  const cookieHeader = request.headers.get('Cookie') || '';
+  const m = cookieHeader.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
+  return m ? m[1] : 'light';
 }
 
 function isAdminAuthorized(request, env) {
@@ -579,7 +701,7 @@ async function handleApi(request, env, reqUrl) {
   return jsonResponse({ error: 'Not Found' }, 404);
 }
 
-async function renderPublicPostPage(env, postId) {
+async function renderPublicPostPage(request, env, postId) {
   await incrementPostViews(env, postId);
   let post;
   try {
@@ -600,6 +722,8 @@ async function renderPublicPostPage(env, postId) {
     });
   }
 
+  const initialTheme = getThemeFromRequest(request);
+  const isDarkInit = initialTheme === 'dark';
   const bodyHtml = renderSimpleMarkdown(post.content_md);
   const safePostId = Number(post.id);
   const html = `<!DOCTYPE html>
@@ -609,32 +733,105 @@ async function renderPublicPostPage(env, postId) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(post.title)} - xiaowan.uk</title>
   <style>
+    :root {
+      --bg: #ffffff;
+      --text: #222222;
+      --muted: #666666;
+      --link: #2b6695;
+      --border: #e5eef7;
+      --box-bg: #f4f7fb;
+      --box-border: #d8dfea;
+      --input-bg: #ffffff;
+      --input-border: #b5cce4;
+      --card-bg: #ffffff;
+      --card-border: #e1e8f0;
+      --btn-bg: #5c8ec6;
+      --btn-hover: #4778b0;
+      --code-bg: #161b22;
+      --code-text: #e6edf3;
+      --inline-code-bg: #eef3f8;
+      --inline-code-text: #1f4e78;
+      --table-head: #f4f7fb;
+    }
+
+    body.dark-theme {
+      --bg: #0d1117;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --link: #58a6ff;
+      --border: #263241;
+      --box-bg: #131a24;
+      --box-border: #263241;
+      --input-bg: #0d1117;
+      --input-border: #30363d;
+      --card-bg: #0d1117;
+      --card-border: #263241;
+      --btn-bg: #2b6695;
+      --btn-hover: #387db5;
+      --code-bg: #161b22;
+      --code-text: #e6edf3;
+      --inline-code-bg: #1c2430;
+      --inline-code-text: #79c0ff;
+      --table-head: #131a24;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { max-width: 820px; margin: 32px auto 64px; padding: 0 20px; font-family: "Microsoft YaHei", sans-serif; line-height: 1.75; color: #222; background: #fff; }
-    .top-nav { margin-bottom: 18px; font-size: 13px; }
-    .top-nav a { color: #2b6695; text-decoration: none; }
+    body { max-width: 820px; margin: 32px auto 64px; padding: 0 20px; font-family: "Microsoft YaHei", sans-serif; line-height: 1.75; color: var(--text); background: var(--bg); }
+    .top-nav { margin-bottom: 18px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .top-nav a { color: var(--link); text-decoration: none; }
     .top-nav a:hover { text-decoration: underline; }
+    .theme-switch { display: inline-flex; border: 1px solid var(--box-border); border-radius: 3px; overflow: hidden; background: var(--box-bg); }
+    .theme-btn { border: none; background: transparent; color: var(--text); padding: 3px 9px; font-size: 12px; font-weight: normal; cursor: pointer; }
+    .theme-btn + .theme-btn { border-left: 1px solid var(--box-border); }
+    .theme-btn.active { background: var(--btn-bg); color: #fff; font-weight: bold; }
     h1 { margin-bottom: 8px; font-size: 24px; }
-    .meta { color: #666; font-size: 13px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #e5eef7; }
-    .content p { margin-bottom: 14px; }
-    pre { background: #161b22; color: #e6edf3; padding: 12px; border-radius: 4px; overflow-x: auto; margin: 12px 0; }
-    code { font-family: monospace; }
-    .box { margin-top: 28px; padding: 16px; border: 1px solid #d8dfea; background: #f4f7fb; border-radius: 3px; }
-    .box h2 { font-size: 15px; color: #2b547e; margin-bottom: 10px; }
+    .meta { color: var(--muted); font-size: 13px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .content h1, .content h2, .content h3, .content h4, .content h5, .content h6 { margin: 20px 0 10px; line-height: 1.4; }
+    .content h2 { font-size: 20px; }
+    .content h3 { font-size: 17px; }
+    .content p { margin-bottom: 14px; white-space: pre-line; }
+    .content ul, .content ol { margin: 10px 0 14px 24px; }
+    .content li { margin-bottom: 6px; }
+    .content :not(pre) > code { font-family: monospace; background: var(--inline-code-bg); color: var(--inline-code-text); padding: 2px 5px; border-radius: 3px; font-size: 0.92em; }
+    .content pre { background: var(--code-bg); color: var(--code-text); padding: 12px; border-radius: 4px; overflow-x: auto; margin: 14px 0; }
+    .content pre code { font-family: monospace; background: transparent; color: inherit; padding: 0; }
+    .content table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px; }
+    .content th, .content td { border: 1px solid var(--box-border); padding: 8px 10px; text-align: left; }
+    .content th { background: var(--table-head); font-weight: bold; }
+    .box { margin-top: 28px; padding: 16px; border: 1px solid var(--box-border); background: var(--box-bg); border-radius: 3px; }
+    .box h2 { font-size: 15px; color: var(--link); margin-bottom: 10px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid #b5cce4; border-radius: 2px; background: #fff; color: #222; font-size: 13px; }
+    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 2px; background: var(--input-bg); color: var(--text); font-size: 13px; }
     .row input { flex: 1; min-width: 180px; }
     textarea { min-height: 80px; resize: vertical; margin-bottom: 8px; }
-    button { padding: 7px 14px; background: #5c8ec6; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-size: 13px; font-weight: bold; }
-    button:hover { background: #4778b0; }
-    .msg { font-size: 12px; color: #2b6695; margin-top: 6px; min-height: 18px; }
+    button.submit-btn { padding: 7px 14px; background: var(--btn-bg); color: #fff; border: none; border-radius: 2px; cursor: pointer; font-size: 13px; font-weight: bold; }
+    button.submit-btn:hover { background: var(--btn-hover); }
+    .msg { font-size: 12px; color: var(--link); margin-top: 6px; min-height: 18px; }
     .comment-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-    .comment-item { padding: 10px 12px; background: #fff; border: 1px solid #e1e8f0; border-radius: 2px; font-size: 13px; }
-    .comment-head { color: #666; font-size: 12px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    .comment-item { padding: 10px 12px; background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 2px; font-size: 13px; }
+    .comment-head { color: var(--muted); font-size: 12px; margin-bottom: 4px; display: flex; justify-content: space-between; }
   </style>
 </head>
-<body>
-  <div class="top-nav"><a href="/">← 返回 xiaowan.uk 首页</a></div>
+<body class="${isDarkInit ? 'dark-theme' : ''}">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('BLOG_BG_THEME');
+        if (saved === 'dark') {
+          document.body.classList.add('dark-theme');
+        } else if (saved === 'light') {
+          document.body.classList.remove('dark-theme');
+        }
+      } catch (_e) {}
+    })();
+  </script>
+  <div class="top-nav">
+    <a href="/">← 返回 xiaowan.uk 首页</a>
+    <div class="theme-switch" role="group" aria-label="背景切换">
+      <button type="button" class="theme-btn ${!isDarkInit ? 'active' : ''}" id="btnLight" onclick="setTheme('light')">纯白背景</button>
+      <button type="button" class="theme-btn ${isDarkInit ? 'active' : ''}" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
+    </div>
+  </div>
   <h1>${escapeHtml(post.title)}</h1>
   <div class="meta">发布时间: ${escapeHtml(post.created_at)} · 阅读: ${Number(post.views || 0)}</div>
   <div class="content">${bodyHtml}</div>
@@ -643,7 +840,7 @@ async function renderPublicPostPage(env, postId) {
     <h2>邮件订阅更新</h2>
     <form class="row" onsubmit="submitSubscribe(event)">
       <input type="email" id="subEmail" placeholder="输入你的邮箱..." required />
-      <button type="submit">订阅</button>
+      <button type="submit" class="submit-btn">订阅</button>
     </form>
     <div class="msg" id="subMsg"></div>
   </section>
@@ -655,7 +852,7 @@ async function renderPublicPostPage(env, postId) {
         <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
       </div>
       <textarea id="cmtContent" placeholder="写下你的想法或问题..." required></textarea>
-      <button type="submit">提交留言</button>
+      <button type="submit" class="submit-btn">提交留言</button>
     </form>
     <div class="msg" id="cmtMsg"></div>
     <div class="comment-list" id="commentList"></div>
@@ -663,6 +860,27 @@ async function renderPublicPostPage(env, postId) {
 
   <script>
     const POST_ID = ${safePostId};
+
+    function getActiveTheme() {
+      try {
+        const ls = localStorage.getItem('BLOG_BG_THEME');
+        if (ls === 'dark' || ls === 'light') return ls;
+      } catch (_e) {}
+      const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
+      return m ? m[1] : 'light';
+    }
+
+    function setTheme(mode) {
+      const isDark = mode === 'dark';
+      document.body.classList.toggle('dark-theme', isDark);
+      document.getElementById('btnLight').classList.toggle('active', !isDark);
+      document.getElementById('btnDark').classList.toggle('active', isDark);
+      const val = isDark ? 'dark' : 'light';
+      try {
+        localStorage.setItem('BLOG_BG_THEME', val);
+      } catch (_e) {}
+      document.cookie = 'blog_bg_theme=' + val + '; path=/; max-age=31536000; SameSite=Lax';
+    }
 
     function esc(s) {
       return String(s || '')
@@ -697,7 +915,7 @@ async function renderPublicPostPage(env, postId) {
       const box = document.getElementById('commentList');
       const list = data.comments || [];
       if (!list.length) {
-        box.innerHTML = '<div style="color:#777;font-size:12px;">暂无留言</div>';
+        box.innerHTML = '<div style="color:var(--muted);font-size:12px;">暂无留言</div>';
         return;
       }
       box.innerHTML = list.map((c) => (
@@ -734,6 +952,7 @@ async function renderPublicPostPage(env, postId) {
       }
     }
 
+    setTheme(getActiveTheme());
     loadComments();
   </script>
 </body>
@@ -757,7 +976,7 @@ export default {
     }
     const postPageMatch = reqUrl.pathname.match(/^\/post\/(\d+)$/);
     if (request.method === 'GET' && postPageMatch) {
-      return renderPublicPostPage(env, postPageMatch[1]);
+      return renderPublicPostPage(request, env, postPageMatch[1]);
     }
     return env.ASSETS.fetch(request);
   },

@@ -215,22 +215,33 @@
   <script>
     let activeCat = '0';
 
+    function readSavedTheme() {
+      try {
+        const ls = localStorage.getItem('BLOG_BG_THEME');
+        if (ls === 'dark' || ls === 'light') return ls;
+      } catch (_e) {}
+      const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
+      return m ? m[1] : 'light';
+    }
+
+    function persistTheme(mode) {
+      const val = mode === 'dark' ? 'dark' : 'light';
+      try {
+        localStorage.setItem('BLOG_BG_THEME', val);
+      } catch (_e) {}
+      document.cookie = `blog_bg_theme=${val}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+
     function setTheme(mode) {
       const isDark = mode === 'dark';
       document.body.classList.toggle('dark-theme', isDark);
       document.getElementById('btnLight').classList.toggle('active', !isDark);
       document.getElementById('btnDark').classList.toggle('active', isDark);
-      try {
-        localStorage.setItem('BLOG_BG_THEME', isDark ? 'dark' : 'light');
-      } catch (_e) {}
+      persistTheme(isDark ? 'dark' : 'light');
     }
 
     function initTheme() {
-      let saved = 'light';
-      try {
-        saved = localStorage.getItem('BLOG_BG_THEME') || 'light';
-      } catch (_e) {}
-      setTheme(saved === 'dark' ? 'dark' : 'light');
+      setTheme(readSavedTheme());
     }
 
     async function loadCategories() {
@@ -247,8 +258,7 @@
     }
 
     async function loadPosts(cat = '0') {
-      const query = cat && cat !== '0' ? `?cat=${encodeURIComponent(cat)}` : '';
-      const res = await fetch(`/api/public/posts${query}`);
+      const query = cat && cat !== '0' ? `?cat=${encodeURIComponent(cat)}` : ''; const res = await fetch(`/api/public/posts${query}`);
       const data = await res.json();
       const list = document.getElementById('postList');
       list.innerHTML = (data.posts || []).map((p) => `
