@@ -7,13 +7,13 @@
   <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
-    body { background: #fff; color: #333; }
-    .header { height: 50px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8dfea; }
+    body { background: #fff; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
+    .header { height: 50px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8dfea; flex-shrink: 0; }
     .logo { font-size: 19px; font-weight: bold; color: #2b6695; letter-spacing: 0.5px; }
-    .top-tabs { display: flex; background: #e5eef7; padding: 6px 20px 0 180px; border-bottom: 2px solid #5c8ec6; gap: 4px; }
+    .top-tabs { display: flex; background: #e5eef7; padding: 6px 20px 0 180px; border-bottom: 2px solid #5c8ec6; gap: 4px; flex-shrink: 0; }
     .tab { padding: 6px 14px; background: #d4e3f3; border: 1px solid #b5cce4; border-bottom: none; border-radius: 3px 3px 0 0; cursor: pointer; color: #2b547e; }
     .tab.active { background: #5c8ec6; color: #fff; font-weight: bold; }
-    .container { display: flex; min-height: calc(100vh - 85px); }
+    .container { display: flex; flex: 1; min-height: calc(100vh - 85px); }
     .sidebar { width: 170px; background: #f4f7fb; border-right: 1px solid #d8dfea; padding: 10px 0; flex-shrink: 0; }
     .side-title { background: #6d96c7; color: #fff; padding: 5px 12px; font-weight: bold; margin-bottom: 6px; }
     .side-item { padding: 6px 16px; cursor: pointer; color: #2b547e; display: block; text-decoration: none; }
@@ -31,7 +31,7 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 编写区与预览区颜色明显区分，预览区仅做实时预览 */
+    /* 编写区与预览区颜色明显区分，预览区仅作实时预览 */
     .vditor-sv .vditor-sv__edit {
       background-color: #ffffff !important;
       border-right: 2px solid #5c8ec6 !important;
@@ -207,7 +207,6 @@
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
-  let hasTriggeredFirstFence = false;
 
   const typeLabelMap = {
     essay: '随笔',
@@ -224,20 +223,20 @@
     const idText = currentPostId ? `post_${currentPostId}` : '初始化中...'; document.getElementById('panelTitle').innerHTML = `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
   }
 
-  // 页面缩放时调整编辑器高度，让底部“个人分类”随页面一起显示在可视区域内
-  function syncEditorHeightWithViewport() {
-    if (!vditor) return;
-    const h = Math.max(220, Math.min(520, window.innerHeight - 360));
+  // 按窗口高度动态调整编辑器高度，缩放页面时让底部“个人分类”随页面适配显示
+  function adjustVditorHeightByWindow() {
+    if (!vditor || typeof vditor.setHeight !== 'function') return;
+    const h = Math.max(220, Math.min(520, window.innerHeight - 365));
     vditor.setHeight(h);
   }
 
-  window.onload = () => {
+  window.onload = async () => {
+    await loadCategories();
     initVditor();
     setupCodeBlockHelpers();
-    loadCategories();
-    createNewPost();
-    syncEditorHeightWithViewport();
-    window.addEventListener('resize', syncEditorHeightWithViewport);
+    await createNewPost();
+    adjustVditorHeightByWindow();
+    window.addEventListener('resize', adjustVditorHeightByWindow);
   };
 
   function initVditor() {
@@ -275,13 +274,16 @@
       }
     });
 
-    // 仅首次输入 ``` 触发语言选择；删除一个 ` 后再补齐第三个 ` 时不再产生第二对
+    // 判断当前行如果是 ``` 且正文里已存在闭合围栏或已有 ```<lang>，不再弹语言浮层也不再生成第二对围栏
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
         const val = vditor.getValue();
-        const fenceLines = val.split('\n').filter((l) => l.trim().startsWith('```'));
-        if (!hasTriggeredFirstFence && fenceLines.length === 1 && fenceLines[0].trim() === '```') {
-          hasTriggeredFirstFence = true;
+        const lines = val.split('\n');
+        const hasBareLine = lines.some((l) => l.trim() === '```');
+        const hasLangFence = lines.some((l) => /^```[A-Za-z0-9_-]+/.test(l.trim()));
+        const fenceCount = lines.filter((l) => /^```/.test(l.trim())).length;
+
+        if (hasBareLine && !hasLangFence && fenceCount === 1) {
           showLangPicker();
         } else {
           picker.style.display = 'none';
@@ -331,7 +333,6 @@
   }
 
   async function createNewPost() {
-    hasTriggeredFirstFence = false;
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
