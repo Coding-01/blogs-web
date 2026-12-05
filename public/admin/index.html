@@ -31,7 +31,7 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 编写区纯白底，预览区浅蓝灰底，预览仅作实时预览 */
+    /* 编写区纯白底，预览区浅蓝灰底，右侧仅保留实时预览 */
     .vditor-sv .vditor-sv__edit {
       background-color: #ffffff !important;
       border-right: 2px solid #5c8ec6 !important;
@@ -40,11 +40,15 @@
       background-color: #e7eff8 !important;
       border-left: 2px solid #5c8ec6 !important;
     }
+    .vditor-sv .vditor-sv__preview .vditor-preview__action,
+    .vditor-sv .vditor-sv__preview [class*="action"] {
+      display: none !important;
+    }
 
     /* 横着分栏(上下分栏)及横向分割线 */
     #vditor.split-horizontal .vditor-content {
       flex-direction: column !important;
-      height: 520px !important;
+      height: 100% !important;
     }
     #vditor.split-horizontal .vditor-sv__edit {
       width: 100% !important;
@@ -216,6 +220,7 @@
 
   function toggleSplitDirection() {
     document.getElementById('vditor').classList.toggle('split-horizontal');
+    adjustVditorHeightByWindow();
   }
 
   function updatePanelHeader() {
@@ -225,10 +230,18 @@
       `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
   }
 
+  // 直接调整外层容器与内部区域高度，避免在 Vditor 未完全挂载时调 setHeight 触发 currentMode 报错
   function adjustVditorHeightByWindow() {
-    if (!vditor || typeof vditor.setHeight !== 'function') return;
+    const el = document.getElementById('vditor');
+    if (!el) return;
     const h = Math.max(220, Math.min(520, window.innerHeight - 365));
-    vditor.setHeight(h);
+    el.style.height = `${h}px`;
+    const contentEl = el.querySelector('.vditor-content');
+    const toolbarEl = el.querySelector('.vditor-toolbar');
+    const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 36;
+    if (contentEl) {
+      contentEl.style.height = `${Math.max(160, h - toolbarH)}px`;
+    }
   }
 
   window.onload = async () => {
@@ -236,7 +249,7 @@
     initVditor();
     setupCodeBlockHelpers();
     await createNewPost();
-    adjustVditorHeightByWindow();
+    setTimeout(adjustVditorHeightByWindow, 100);
     window.addEventListener('resize', adjustVditorHeightByWindow);
   };
 
@@ -246,6 +259,9 @@
       mode: 'sv',
       placeholder: '在此使用 Markdown 编写内容...',
       cache: { enable: false },
+      after: () => {
+        adjustVditorHeightByWindow();
+      },
       upload: {
         handler: async (files) => {
           for (const file of files) {
@@ -360,7 +376,7 @@
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
-    if (vditor) vditor.setValue('');
+    if (vditor && vditor.vditor) vditor.setValue('');
     updatePanelHeader();
     const res = await fetch('/api/admin/posts/init', { method: 'POST' });
     const data = await res.json();
@@ -465,6 +481,7 @@
       updatePanelHeader();
       document.getElementById('editorView').style.display = 'block';
       document.getElementById('listView').style.display = 'none';
+      adjustVditorHeightByWindow();
       if (vditor) {
         vditor.focus();
       }
@@ -504,6 +521,7 @@
     vditor.setValue(post.content_md);
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
+    adjustVditorHeightByWindow();
   }
 
   async function deletePost(id, hard) {
@@ -535,4 +553,5 @@
 </script>
 </body>
 </html>
+
 
