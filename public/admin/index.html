@@ -3,8 +3,6 @@
 <head>
   <meta charset="UTF-8" />
   <title>xiaowan.uk · 随笔与技术笔记</title>
-  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css)" />
-  <script src="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js)"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
     body { background: #fff; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
@@ -23,7 +21,7 @@
     .alert-badge.has-unread { display: inline-flex; }
     .alert-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; display: inline-block; }
     .row-new-tag { display: inline-block; background: #d9534f; color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 2px; margin-left: 6px; font-weight: bold; }
-    .main { flex: 1; padding: 15px 20px; position: relative; }
+    .main { flex: 1; padding: 15px 20px; position: relative; min-width: 0; }
     .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .batch-bar { display: none; align-items: center; gap: 10px; margin-bottom: 10px; padding: 8px 12px; background: #f4f7fb; border: 1px solid #d8dfea; border-radius: 2px; flex-wrap: wrap; }
     .batch-bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #2b547e; }
@@ -55,10 +53,12 @@
       border-bottom: none;
       border-radius: 3px 3px 0 0;
       color: #c8cfd8;
+      flex-wrap: wrap;
     }
     .mode-switch-group {
       display: inline-flex;
       gap: 6px;
+      flex-wrap: wrap;
     }
     .mode-btn {
       padding: 4px 12px;
@@ -80,6 +80,49 @@
       color: #9aa2ac;
     }
 
+    .editor-workspace {
+      display: flex;
+      gap: 12px;
+      width: 100%;
+      align-items: stretch;
+    }
+    .editor-primary-pane {
+      flex: 1;
+      min-width: 0;
+      max-width: 1200px;
+    }
+    .live-preview-pane {
+      display: none;
+      width: 42%;
+      min-width: 300px;
+      background: #2b2f33;
+      border: 1px solid #222528;
+      border-radius: 3px;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .live-preview-pane.open {
+      display: flex;
+    }
+    .live-preview-header {
+      padding: 6px 10px;
+      background: #22262a;
+      color: #d8dee9;
+      font-size: 12px;
+      font-weight: bold;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #3c4248;
+    }
+    .live-preview-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      background: #363b40;
+    }
+
+    /* 源码模式：纯源码 + 行号，无渲染样式 */
     #sourceCodeBox {
       display: none;
       width: 100%;
@@ -116,14 +159,15 @@
       padding: 16px 20px;
       background: #363b40;
       color: #c8cfd8;
-      font-family: "Songti SC", "SimSun", Consolas, "Courier New", monospace;
-      font-size: 16px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 15px;
       line-height: 1.7;
       caret-color: #ffffff;
       white-space: pre-wrap;
       word-break: break-word;
     }
 
+    /* 非源码模式：可编辑富文本块，同步真实 MD 符号 */
     #renderedViewBox {
       display: block;
       width: 100%;
@@ -131,21 +175,23 @@
       border: 1px solid #222528;
       border-radius: 0 0 3px 3px;
       overflow-y: auto;
-      padding: 24px 36px;
+      padding: 24px 32px;
     }
     .typora-rendered-doc {
-      max-width: 1040px;
+      width: 100%;
+      max-width: 1200px;
       color: #c8cfd8;
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       font-size: 16px;
       line-height: 1.75;
+      outline: none;
     }
     .typora-rendered-doc h1 {
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       font-size: 36px;
       font-weight: 600;
       color: #d8dee9;
-      margin: 10px 0 22px;
+      margin: 10px 0 20px;
       line-height: 1.35;
       letter-spacing: 1px;
     }
@@ -154,7 +200,7 @@
       font-size: 24px;
       font-weight: 700;
       color: #d8dee9;
-      margin: 22px 0 18px;
+      margin: 22px 0 16px;
       line-height: 1.4;
     }
     .typora-rendered-doc h3, .typora-rendered-doc h4, .typora-rendered-doc h5, .typora-rendered-doc h6 {
@@ -166,7 +212,8 @@
     .typora-rendered-doc p {
       color: #c8cfd8;
       margin-bottom: 14px;
-      white-space: pre-line;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .typora-rendered-doc ul, .typora-rendered-doc ol {
       margin: 10px 0 14px 24px;
@@ -174,6 +221,8 @@
     }
     .typora-rendered-doc li {
       margin-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .typora-rendered-doc blockquote {
       border-left: 3px solid #636b73;
@@ -202,12 +251,15 @@
       overflow-x: auto;
     }
     .typora-rendered-doc pre code {
-      font-family: "Songti SC", "SimSun", Consolas, monospace;
-      font-size: 15px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
       background: transparent;
       color: #c8cfd8;
       padding: 0;
       display: block;
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
     }
     .typora-rendered-doc table {
       width: 100%;
@@ -224,10 +276,6 @@
     .typora-rendered-doc th {
       background: #2b2f33;
       color: #d8dee9;
-    }
-
-    #vditor {
-      display: none !important;
     }
 
     #langPicker {
@@ -313,20 +361,33 @@
       <div class="editor-mode-bar">
         <div class="mode-switch-group">
           <button type="button" class="mode-btn" id="btnModeSource" onclick="setEditorMode('source')">源码模式</button>
-          <button type="button" class="mode-btn active" id="btnModeRendered" onclick="setEditorMode('rendered')">非源码模式 (退出源码)</button>
+          <button type="button" class="mode-btn active" id="btnModeRendered" onclick="setEditorMode('rendered')">非源码模式 (可编辑)</button>
+          <button type="button" class="mode-btn" id="btnLivePreview" onclick="toggleLivePreview()">实时预览</button>
         </div>
-        <span class="mode-hint" id="modeHintText">非源码模式: 与客户端显示同步 · 点击此处或切换源码可编辑</span>
+        <span class="mode-hint" id="modeHintText">非源码模式: 直接点击文字/代码块编辑，自动同步真实 MD 符号</span>
       </div>
-      <div id="sourceCodeBox">
-        <div class="source-editor-wrap">
-          <div id="sourceLineNumbers">1</div>
-          <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)"></textarea>
+      <div class="editor-workspace">
+        <div class="editor-primary-pane">
+          <div id="sourceCodeBox">
+            <div class="source-editor-wrap">
+              <div id="sourceLineNumbers">1</div>
+              <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)"></textarea>
+            </div>
+          </div>
+          <div id="renderedViewBox">
+            <div class="typora-rendered-doc" id="renderedEditableDoc" oninput="handleRenderedEditableInput(event)" onblur="handleRenderedEditableBlur()"></div>
+          </div>
+        </div>
+        <div class="live-preview-pane" id="livePreviewPane">
+          <div class="live-preview-header">
+            <span>实时预览 (与客户端同步)</span>
+            <button type="button" class="mode-btn" style="padding:2px 8px;" onclick="toggleLivePreview(false)">关闭</button>
+          </div>
+          <div class="live-preview-body">
+            <div class="typora-rendered-doc" id="livePreviewContent"></div>
+          </div>
         </div>
       </div>
-      <div id="renderedViewBox" onclick="handleRenderedClick(event)">
-        <div class="typora-rendered-doc" id="renderedPreviewContent"></div>
-      </div>
-      <div id="vditor"></div>
     </div>
     <div class="form-group" id="categoryBar" style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
       <div style="width:220px;">
@@ -397,8 +458,10 @@
 </div>
 
 <script>
-  let vditor;
+  let markdownSource = '';
   let editorMode = 'rendered';
+  let livePreviewEnabled = false;
+  let isSyncingFromRendered = false;
   let currentPostId = null;
   let currentPostDirKey = null;
   let currentPostType = 'essay';
@@ -422,30 +485,29 @@
   };
 
   function getEditorValue() {
-    const ta = document.getElementById('sourceTextarea');
-    return ta ? ta.value : '';
+    if (editorMode === 'source') {
+      const ta = document.getElementById('sourceTextarea');
+      markdownSource = ta ? ta.value : markdownSource;
+    }
+    return markdownSource;
   }
 
-  function setEditorValue(val) {
-    const next = String(val || '');
+  function setEditorValue(val, opts = {}) {
+    markdownSource = String(val || '');
     const ta = document.getElementById('sourceTextarea');
-    if (ta && ta.value !== next) {
-      ta.value = next;
+    if (ta && ta.value !== markdownSource) {
+      ta.value = markdownSource;
     }
     updateSourceLineNumbers();
-    renderNonSourcePreview();
+    if (!opts.skipRenderedRebuild) {
+      renderEditableNonSourceBlocks();
+    }
+    renderLivePreview();
   }
 
   function insertEditorValue(snippet) {
-    const ta = document.getElementById('sourceTextarea');
-    if (!ta) return;
-    const start = ta.selectionStart ?? ta.value.length;
-    const end = ta.selectionEnd ?? ta.value.length;
-    ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
-    const nextPos = start + snippet.length;
-    ta.selectionStart = ta.selectionEnd = nextPos;
-    updateSourceLineNumbers();
-    renderNonSourcePreview();
+    const base = getEditorValue();
+    setEditorValue(base + snippet);
   }
 
   function updateSourceLineNumbers() {
@@ -490,10 +552,12 @@
     return out;
   }
 
-  function renderMarkdownToHtml(md) {
+  function renderMarkdownToHtml(md, editable = false) {
     const normalized = String(md || '').replace(/\r\n/g, '\n');
     if (!normalized.trim()) {
-      return '<p style="color:#9aa2ac;">暂无内容，点击此处切换至源码模式编辑，或点击上方“源码模式”按钮。</p>';
+      return editable
+        ? '<p data-md-kind="para" contenteditable="true" style="color:#9aa2ac;">在此直接输入内容...</p>'
+        : '<p style="color:#9aa2ac;">暂无内容</p>';
     }
     const lines = normalized.split('\n');
     const blocks = [];
@@ -509,7 +573,7 @@
 
       const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
       if (fenceMatch) {
-        const lang = fenceMatch[1];
+        const lang = fenceMatch[1] || '';
         const codeLines = [];
         i += 1;
         while (i < lines.length && !/^```\s*$/.test(lines[i])) {
@@ -520,7 +584,10 @@
           i += 1;
         }
         const cls = lang ? ` class="language-${escHtml(lang)}"` : '';
-        blocks.push(`<pre><code${cls}>${escHtml(codeLines.join('\n'))}</code></pre>`);
+        const editAttrs = editable
+          ? ` data-md-kind="fence" data-md-lang="${escHtml(lang)}" contenteditable="true"`
+          : '';
+        blocks.push(`<pre${editAttrs}><code${cls}>${escHtml(codeLines.join('\n'))}</code></pre>`);
         continue;
       }
 
@@ -537,6 +604,11 @@
           bodyRows.push(splitTableRow(lines[i]));
           i += 1;
         }
+        const rawTableLines = [
+          '| ' + headers.join(' | ') + ' |',
+          '| ' + headers.map(() => '---').join(' | ') + ' |',
+          ...bodyRows.map((r) => '| ' + headers.map((_h, idx) => r[idx] || '').join(' | ') + ' |')
+        ].join('\n');
         const thHtml = headers
           .map((h, idx) => {
             const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
@@ -554,7 +626,10 @@
             return `<tr>${tds}</tr>`;
           })
           .join('');
-        blocks.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
+        const editAttrs = editable
+          ? ` data-md-kind="raw-block" data-md-raw="${escHtml(rawTableLines)}"`
+          : '';
+        blocks.push(`<table${editAttrs}><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
         continue;
       }
 
@@ -564,14 +639,21 @@
           quoteLines.push(lines[i].replace(/^>\s?/, ''));
           i += 1;
         }
-        blocks.push(`<blockquote><p>${renderInlineMd(escHtml(quoteLines.join('\n')))}</p></blockquote>`);
+        const joinedQuote = quoteLines.join('\n');
+        const editAttrs = editable
+          ? ` data-md-kind="blockquote" contenteditable="true"`
+          : '';
+        blocks.push(`<blockquote${editAttrs}><p>${renderInlineMd(escHtml(joinedQuote))}</p></blockquote>`);
         continue;
       }
 
       const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
       if (headingMatch) {
         const level = headingMatch[1].length;
-        blocks.push(`<h${level}>${renderInlineMd(escHtml(headingMatch[2]))}</h${level}>`);
+        const editAttrs = editable
+          ? ` data-md-kind="heading" data-md-level="${level}" contenteditable="true"`
+          : '';
+        blocks.push(`<h${level}${editAttrs}>${renderInlineMd(escHtml(headingMatch[2]))}</h${level}>`);
         i += 1;
         continue;
       }
@@ -580,7 +662,8 @@
         const items = [];
         while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
           const text = lines[i].replace(/^[-*]\s+/, '');
-          items.push(`<li>${renderInlineMd(escHtml(text))}</li>`);
+          const liAttrs = editable ? ` data-md-kind="ul-item" contenteditable="true"` : '';
+          items.push(`<li${liAttrs}>${renderInlineMd(escHtml(text))}</li>`);
           i += 1;
         }
         blocks.push(`<ul>${items.join('')}</ul>`);
@@ -591,7 +674,8 @@
         const items = [];
         while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
           const text = lines[i].replace(/^\d+\.\s+/, '');
-          items.push(`<li>${renderInlineMd(escHtml(text))}</li>`);
+          const liAttrs = editable ? ` data-md-kind="ol-item" contenteditable="true"` : '';
+          items.push(`<li${liAttrs}>${renderInlineMd(escHtml(text))}</li>`);
           i += 1;
         }
         blocks.push(`<ol>${items.join('')}</ol>`);
@@ -612,19 +696,107 @@
         paraLines.push(lines[i]);
         i += 1;
       }
-      blocks.push(`<p>${renderInlineMd(escHtml(paraLines.join('\n')))}</p>`);
+      const editAttrs = editable
+        ? ` data-md-kind="para" contenteditable="true"`
+        : '';
+      blocks.push(`<p${editAttrs}>${renderInlineMd(escHtml(paraLines.join('\n')))}</p>`);
     }
 
     return blocks.join('\n');
   }
 
-  function renderNonSourcePreview() {
-    const previewEl = document.getElementById('renderedPreviewContent');
-    if (!previewEl) return;
-    previewEl.innerHTML = renderMarkdownToHtml(getEditorValue());
+  function serializeEditableDocToMarkdown(docEl) {
+    if (!docEl) return markdownSource;
+    const chunks = [];
+    for (const child of docEl.children) {
+      const kind = child.getAttribute('data-md-kind') || '';
+      if (kind === 'heading') {
+        const lvl = Number(child.getAttribute('data-md-level') || 1);
+        const prefix = '#'.repeat(Math.min(Math.max(lvl, 1), 6));
+        const txt = String(child.innerText || '').replace(/\n+/g, ' ').trim();
+        chunks.push(`${prefix} ${txt}`);
+      } else if (kind === 'fence') {
+        const lang = child.getAttribute('data-md-lang') || '';
+        const codeEl = child.querySelector('code');
+        const codeText = String((codeEl ? codeEl.innerText : child.innerText) || '').replace(/\r\n/g, '\n');
+        chunks.push('```' + lang + '\n' + codeText.replace(/\n$/, '') + '\n```');
+      } else if (kind === 'blockquote') {
+        const qText = String(child.innerText || '').replace(/\r\n/g, '\n').trim();
+        const qLines = qText.split('\n').map((l) => `> ${l}`);
+        chunks.push(qLines.join('\n'));
+      } else if (child.tagName === 'UL') {
+        const lis = [...child.querySelectorAll('li')].map((li) => `- ${String(li.innerText || '').trim()}`);
+        chunks.push(lis.join('\n'));
+      } else if (child.tagName === 'OL') {
+        const lis = [...child.querySelectorAll('li')].map((li, idx) => `${idx + 1}. ${String(li.innerText || '').trim()}`);
+        chunks.push(lis.join('\n'));
+      } else if (kind === 'raw-block') {
+        chunks.push(child.getAttribute('data-md-raw') || '');
+      } else {
+        const pText = String(child.innerText || '').replace(/\r\n/g, '\n').trim();
+        if (pText && pText !== '在此直接输入内容...') {
+          chunks.push(pText);
+        }
+      }
+    }
+    return chunks.join('\n\n');
+  }
+
+  function renderEditableNonSourceBlocks() {
+    const docEl = document.getElementById('renderedEditableDoc');
+    if (!docEl) return;
+    isSyncingFromRendered = true;
+    try {
+      docEl.innerHTML = renderMarkdownToHtml(markdownSource, true);
+    } finally {
+      isSyncingFromRendered = false;
+    }
+  }
+
+  function renderLivePreview() {
+    const prevEl = document.getElementById('livePreviewContent');
+    if (!prevEl) return;
+    prevEl.innerHTML = renderMarkdownToHtml(markdownSource, false);
+  }
+
+  function handleRenderedEditableInput() {
+    if (isSyncingFromRendered) return;
+    const docEl = document.getElementById('renderedEditableDoc');
+    if (!docEl) return;
+    markdownSource = serializeEditableDocToMarkdown(docEl);
+    const ta = document.getElementById('sourceTextarea');
+    if (ta && ta.value !== markdownSource) {
+      ta.value = markdownSource;
+    }
+    updateSourceLineNumbers();
+    renderLivePreview();
+  }
+
+  function handleRenderedEditableBlur() {
+    handleRenderedEditableInput();
+    renderEditableNonSourceBlocks();
+  }
+
+  function toggleLivePreview(forceState) {
+    livePreviewEnabled = typeof forceState === 'boolean' ? forceState : !livePreviewEnabled;
+    const pane = document.getElementById('livePreviewPane');
+    const btn = document.getElementById('btnLivePreview');
+    if (pane) pane.classList.toggle('open', livePreviewEnabled);
+    if (btn) btn.classList.toggle('active', livePreviewEnabled);
+    if (livePreviewEnabled) {
+      getEditorValue();
+      renderLivePreview();
+    }
   }
 
   function setEditorMode(mode) {
+    if (editorMode === 'rendered') {
+      handleRenderedEditableInput();
+    } else if (editorMode === 'source') {
+      const ta = document.getElementById('sourceTextarea');
+      if (ta) markdownSource = ta.value;
+    }
+
     editorMode = mode === 'source' ? 'source' : 'rendered';
     const srcBtn = document.getElementById('btnModeSource');
     const renBtn = document.getElementById('btnModeRendered');
@@ -637,24 +809,27 @@
     if (renBtn) renBtn.classList.toggle('active', editorMode === 'rendered');
 
     if (editorMode === 'source') {
+      if (ta) ta.value = markdownSource;
+      updateSourceLineNumbers();
       if (srcBox) srcBox.style.display = 'block';
       if (renBox) renBox.style.display = 'none';
-      if (hintEl) hintEl.textContent = '源码模式: 编辑原始 Markdown · 点击“非源码模式”退出源码';
-      updateSourceLineNumbers();
+      if (hintEl) hintEl.textContent = '源码模式: 纯 Markdown 原文与符号，无渲染样式';
       if (ta) setTimeout(() => ta.focus(), 0);
     } else {
-      renderNonSourcePreview();
+      renderEditableNonSourceBlocks();
       if (srcBox) srcBox.style.display = 'none';
       if (renBox) renBox.style.display = 'block';
-      if (hintEl) hintEl.textContent = '非源码模式: 与客户端显示同步 · 点击内容区或“源码模式”进入源码';
-      document.getElementById('langPicker').style.display = 'none';
+      if (hintEl) hintEl.textContent = '非源码模式: 直接点击文字/代码块编辑，自动同步真实 MD 符号';
     }
+    renderLivePreview();
     adjustVditorHeightByWindow();
   }
 
   function handleSourceInput() {
+    const ta = document.getElementById('sourceTextarea');
+    markdownSource = ta ? ta.value : '';
     updateSourceLineNumbers();
-    renderNonSourcePreview();
+    renderLivePreview();
   }
 
   function handleSourceKeyDown(e) {
@@ -662,11 +837,6 @@
       e.preventDefault();
       setEditorMode('rendered');
     }
-  }
-
-  function handleRenderedClick(e) {
-    if (e.target && e.target.tagName === 'A') return;
-    setEditorMode('source');
   }
 
   function generateRandomDirKey() {
@@ -782,10 +952,6 @@
     return enqueueSave(targetStatus, { silent: false, stayInEditor: true, allowEmptyTitleForDraft: true });
   }
 
-  function toggleSplitDirection() {
-    setEditorMode(editorMode === 'source' ? 'rendered' : 'source');
-  }
-
   function updatePanelHeader() {
     const label = typeLabelMap[currentPostType] || '随笔';
     const dirKey = ensureRandomDirKey(false);
@@ -795,11 +961,13 @@
   }
 
   function adjustVditorHeightByWindow() {
-    const h = Math.max(240, Math.min(520, window.innerHeight - 365));
+    const h = Math.max(260, Math.min(540, window.innerHeight - 365));
     const srcBox = document.getElementById('sourceCodeBox');
     const renBox = document.getElementById('renderedViewBox');
+    const prevPane = document.getElementById('livePreviewPane');
     if (srcBox) srcBox.style.height = `${h}px`;
     if (renBox) renBox.style.height = `${h}px`;
+    if (prevPane) prevPane.style.height = `${h}px`;
   }
 
   function parseAdminHash() {
@@ -877,7 +1045,6 @@
 
   window.onload = async () => {
     await loadCategories();
-    initVditor();
     setupCodeBlockHelpers();
     setEditorMode('rendered');
     setTimeout(adjustVditorHeightByWindow, 100);
@@ -915,15 +1082,11 @@
     return false;
   }
 
-  function initVditor() {
-    updateSourceLineNumbers();
-    renderNonSourcePreview();
-  }
-
   function setupCodeBlockHelpers() {
     const picker = document.getElementById('langPicker');
     const ta = document.getElementById('sourceTextarea');
     const srcBox = document.getElementById('sourceCodeBox');
+    const renBox = document.getElementById('renderedViewBox');
 
     function getCaretPos() {
       const rect = ta ? ta.getBoundingClientRect() : { left: 220, top: 260 };
@@ -949,7 +1112,7 @@
         lines[idx] = '```' + lang;
         setEditorValue(lines.join('\n'));
       }
-      if (ta) ta.focus();
+      if (ta && editorMode === 'source') ta.focus();
     };
 
     document.addEventListener('click', (e) => {
@@ -990,8 +1153,11 @@
           }
         }
       });
+    }
 
-      srcBox.addEventListener('paste', async (e) => {
+    const pasteTargets = [srcBox, renBox].filter(Boolean);
+    pasteTargets.forEach((box) => {
+      box.addEventListener('paste', async (e) => {
         const clipboard = e.clipboardData;
         if (!clipboard) return;
 
@@ -1057,7 +1223,7 @@
           }
         }
       }, true);
-    }
+    });
   }
 
   async function createNewPost() {
@@ -1296,7 +1462,8 @@
       document.getElementById('editorView').style.display = 'block';
       document.getElementById('listView').style.display = 'none';
       adjustVditorHeightByWindow();
-      renderNonSourcePreview();
+      renderEditableNonSourceBlocks();
+      renderLivePreview();
     } else {
       openListView(param);
     }

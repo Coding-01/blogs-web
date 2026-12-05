@@ -961,9 +961,9 @@ async function renderPublicPostPage(request, env, postId) {
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      max-width: 1040px;
+      max-width: 1200px;
       margin: 28px auto 64px;
-      padding: 0 28px;
+      padding: 0 32px;
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       font-size: 16px;
       line-height: 1.75;
@@ -1019,9 +1019,9 @@ async function renderPublicPostPage(request, env, postId) {
       margin: 18px 0 12px;
       line-height: 1.4;
     }
-    .content p { margin-bottom: 14px; white-space: pre-line; color: var(--text); }
+    .content p { margin-bottom: 14px; white-space: pre-wrap; word-break: break-word; color: var(--text); }
     .content ul, .content ol { margin: 10px 0 14px 24px; }
-    .content li { margin-bottom: 6px; }
+    .content li { margin-bottom: 6px; white-space: pre-wrap; word-break: break-word; }
     .content blockquote {
       border-left: 3px solid var(--quote-border);
       padding: 2px 0 2px 16px;
@@ -1049,12 +1049,14 @@ async function renderPublicPostPage(request, env, postId) {
       overflow-x: auto;
     }
     .content pre code {
-      font-family: "Songti SC", "SimSun", Consolas, monospace;
-      font-size: 15px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
       background: transparent;
       color: inherit;
       padding: 0;
       display: block;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .content table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
     .content th, .content td { border: 1px solid var(--box-border); padding: 8px 10px; text-align: left; }
