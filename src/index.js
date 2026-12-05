@@ -109,7 +109,6 @@ function renderInlineMarkdown(escapedText) {
   return out;
 }
 
-// 严格按标准 Markdown 语法解析块级与行内结构
 function renderSimpleMarkdown(md) {
   const normalized = String(md || '').replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
@@ -119,13 +118,11 @@ function renderSimpleMarkdown(md) {
   while (i < lines.length) {
     const line = lines[i];
 
-    // 空行跳过
     if (!line.trim()) {
       i += 1;
       continue;
     }
 
-    // 1. 围栏代码块 ```lang
     const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
     if (fenceMatch) {
       const lang = fenceMatch[1];
@@ -143,7 +140,6 @@ function renderSimpleMarkdown(md) {
       continue;
     }
 
-    // 2. 标准 Markdown 表格（表头 + 分隔行 + 数据行）
     if (
       line.includes('|') &&
       i + 1 < lines.length &&
@@ -178,7 +174,6 @@ function renderSimpleMarkdown(md) {
       continue;
     }
 
-    // 3. 标题 (# ~ ######)
     const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
     if (headingMatch) {
       const level = headingMatch[1].length;
@@ -187,7 +182,6 @@ function renderSimpleMarkdown(md) {
       continue;
     }
 
-    // 4. 无序列表 (- / *)
     if (/^[-*]\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
@@ -199,7 +193,6 @@ function renderSimpleMarkdown(md) {
       continue;
     }
 
-    // 5. 有序列表 (1. )
     if (/^\d+\.\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
@@ -211,7 +204,6 @@ function renderSimpleMarkdown(md) {
       continue;
     }
 
-    // 6. 普通段落（连续非空行合并为同一段落）
     const paraLines = [];
     while (
       i < lines.length &&
@@ -245,7 +237,7 @@ function isAdminAuthorized(request, env) {
   return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
 }
 
-// 邮件通知接口: 配置 MAIL_API_KEY、MAIL_FROM、NOTIFY_EMAIL (可选 MAIL_API_URL) 后自动发信
+// 邮件通知接口: 配置 MAIL_API_KEY, MAIL_FROM, NOTIFY_EMAIL (可选 MAIL_API_URL) 后自动发信
 async function sendNotificationEmail(env, { subject, text }) {
   const apiKey = String(env.MAIL_API_KEY || '').trim();
   const fromAddr = String(env.MAIL_FROM || '').trim();
@@ -259,7 +251,7 @@ async function sendNotificationEmail(env, { subject, text }) {
     return { queued: false, reason: `缺少环境变量: ${missing.join(', ')}` };
   }
 
-  const defaultMailUrl = 'https://' + '[api.resend.com/emails](https://api.resend.com/emails)';
+  const defaultMailUrl = 'https://' + 'api.resend.com/emails';
   const endpoint = String(env.MAIL_API_URL || defaultMailUrl).trim();
   const toList = toAddr.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -306,6 +298,7 @@ async function ensureSubscribersTableSafe(env) {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         author_id INTEGER DEFAULT 1,
         email TEXT NOT NULL UNIQUE,
+        is_read INTEGER DEFAULT 0,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
@@ -314,6 +307,11 @@ async function ensureSubscribersTableSafe(env) {
   }
   try {
     await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP`).run();
+  } catch (_e) {
+    // 列已存在时忽略
+  }
+  try {
+    await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN is_read INTEGER DEFAULT 0`).run();
   } catch (_e) {
     // 列已存在时忽略
   }
@@ -329,6 +327,7 @@ async function ensureCommentsTableSafe(env) {
         author TEXT NOT NULL,
         email TEXT NOT NULL DEFAULT '',
         content TEXT NOT NULL,
+        is_read INTEGER DEFAULT 0,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
@@ -337,6 +336,11 @@ async function ensureCommentsTableSafe(env) {
   }
   try {
     await env.DB.prepare(`ALTER TABLE comments ADD COLUMN email TEXT NOT NULL DEFAULT ''`).run();
+  } catch (_e) {
+    // 列已存在时忽略
+  }
+  try {
+    await env.DB.prepare(`ALTER TABLE comments ADD COLUMN is_read INTEGER DEFAULT 0`).run();
   } catch (_e) {
     // 列已存在时忽略
   }
@@ -523,7 +527,8 @@ async function handleApi(request, env, reqUrl) {
     }
     try {
       await env.DB.prepare(
-        `INSERT OR IGNORE INTO subscribers (author_id, email) VALUES (?, ?)`
+        `INSERT INTO subscribers (author_id, email, is_read) VALUES (?, ?, 0)
+         ON CONFLICT(email) DO UPDATE SET is_read = 0`
       ).bind(author_id, cleanEmail).run();
     } catch (_err) {
       await env.DB.prepare(
@@ -537,17 +542,62 @@ async function handleApi(request, env, reqUrl) {
     return jsonResponse({ success: true, message: '已记录订阅', mail: mailResult });
   }
 
+  if (method === 'GET' && path === '/api/admin/notifications') {
+    await ensureSubscribersTableSafe(env);
+    await ensureCommentsTableSafe(env);
+    let unreadSubscribers = 0;
+    let unreadComments = 0;
+    try {
+      const subRow = await env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM subscribers WHERE COALESCE(is_read, 0) = 0`
+      ).first();
+      unreadSubscribers = Number(subRow?.cnt || 0);
+    } catch (_e) {
+      unreadSubscribers = 0;
+    }
+    try {
+      const cmtRow = await env.DB.prepare(
+        `SELECT COUNT(*) AS cnt FROM comments WHERE COALESCE(is_read, 0) = 0`
+      ).first();
+      unreadComments = Number(cmtRow?.cnt || 0);
+    } catch (_e) {
+      unreadComments = 0;
+    }
+    return jsonResponse({
+      unread_subscribers: unreadSubscribers,
+      unread_comments: unreadComments,
+    });
+  }
+
+  if (method === 'POST' && path === '/api/admin/notifications/read') {
+    await ensureSubscribersTableSafe(env);
+    await ensureCommentsTableSafe(env);
+    const body = await request.json().catch(() => ({}));
+    const target = body?.target || 'all';
+    if (target === 'subscribers' || target === 'all') {
+      try {
+        await env.DB.prepare(`UPDATE subscribers SET is_read = 1 WHERE COALESCE(is_read, 0) = 0`).run();
+      } catch (_e) {}
+    }
+    if (target === 'comments' || target === 'all') {
+      try {
+        await env.DB.prepare(`UPDATE comments SET is_read = 1 WHERE COALESCE(is_read, 0) = 0`).run();
+      } catch (_e) {}
+    }
+    return jsonResponse({ success: true });
+  }
+
   if (method === 'GET' && path === '/api/admin/subscribers') {
     await ensureSubscribersTableSafe(env);
     let rows = [];
     try {
       const { results } = await env.DB.prepare(
-        `SELECT id, email, COALESCE(created_at, '') AS created_at FROM subscribers ORDER BY id DESC LIMIT 500`
+        `SELECT id, email, COALESCE(is_read, 0) AS is_read, COALESCE(created_at, '') AS created_at FROM subscribers ORDER BY id DESC LIMIT 500`
       ).all();
       rows = results || [];
     } catch (_err) {
       const { results } = await env.DB.prepare(
-        `SELECT rowid AS id, email, '' AS created_at FROM subscribers ORDER BY rowid DESC LIMIT 500`
+        `SELECT rowid AS id, email, 0 AS is_read, '' AS created_at FROM subscribers ORDER BY rowid DESC LIMIT 500`
       ).all();
       rows = results || [];
     }
@@ -563,6 +613,34 @@ async function handleApi(request, env, reqUrl) {
     } catch (_err) {
       await env.DB.prepare(`DELETE FROM subscribers WHERE rowid = ?`).bind(subId).run();
     }
+    return jsonResponse({ success: true });
+  }
+
+  if (method === 'GET' && path === '/api/admin/comments') {
+    await ensureCommentsTableSafe(env);
+    let rows = [];
+    try {
+      const { results } = await env.DB.prepare(
+        `SELECT c.id, c.post_id, COALESCE(p.title, '') AS post_title, c.author, c.email, c.content, COALESCE(c.is_read, 0) AS is_read, COALESCE(c.created_at, '') AS created_at
+         FROM comments c
+         LEFT JOIN posts p ON p.id = c.post_id
+         ORDER BY c.id DESC LIMIT 500`
+      ).all();
+      rows = results || [];
+    } catch (_err) {
+      const { results } = await env.DB.prepare(
+        `SELECT id, post_id, '' AS post_title, author, email, content, 0 AS is_read, COALESCE(created_at, '') AS created_at
+         FROM comments ORDER BY id DESC LIMIT 500`
+      ).all();
+      rows = results || [];
+    }
+    return jsonResponse({ total: rows.length, comments: rows });
+  }
+
+  const adminCmtDelMatch = path.match(/^\/api\/admin\/comments\/(\d+)$/);
+  if (method === 'DELETE' && adminCmtDelMatch) {
+    await ensureCommentsTableSafe(env);
+    await env.DB.prepare(`DELETE FROM comments WHERE id = ?`).bind(adminCmtDelMatch[1]).run();
     return jsonResponse({ success: true });
   }
 
@@ -594,14 +672,14 @@ async function handleApi(request, env, reqUrl) {
       return jsonResponse({ error: '请填写有效的邮箱地址' }, 400);
     }
     if (isForbiddenQqEmail(cleanEmail)) {
-      return jsonResponse({ error: '请留非 QQ 邮箱（不接受 qq.com），否则无法提交留言' }, 400);
+      return jsonResponse({ error: '请留非 QQ 邮箱 (不接受 qq.com), 否则无法提交留言' }, 400);
     }
     if (!cleanContent || countChars(cleanContent) < MIN_COMMENT_CHARS) {
       return jsonResponse({ error: `想法或问题至少需要 ${MIN_COMMENT_CHARS} 个字` }, 400);
     }
 
     const row = await env.DB.prepare(
-      `INSERT INTO comments (post_id, author, email, content) VALUES (?, ?, ?, ?) RETURNING id, post_id, author, content, created_at`
+      `INSERT INTO comments (post_id, author, email, content, is_read) VALUES (?, ?, ?, ?, 0) RETURNING id, post_id, author, content, created_at`
     ).bind(postId, cleanAuthor, cleanEmail, cleanContent).first();
 
     const mailResult = await sendNotificationEmail(env, {
@@ -872,7 +950,7 @@ async function renderPublicPostPage(request, env, postId) {
     })();
   </script>
   <div class="top-nav">
-    <a href="/">← 返回 xiaowan.uk 首页</a>
+    <a href="/">返回 xiaowan.uk 首页</a>
     <div class="theme-switch" role="group" aria-label="背景切换">
       <button type="button" class="theme-btn ${!isDarkInit ? 'active' : ''}" id="btnLight" onclick="setTheme('light')">纯白背景</button>
       <button type="button" class="theme-btn ${isDarkInit ? 'active' : ''}" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
@@ -895,17 +973,18 @@ async function renderPublicPostPage(request, env, postId) {
     <h2>留言</h2>
     <form onsubmit="submitComment(event)">
       <div class="field-block">
-        <label class="field-label" for="cmtAuthor">昵称（可选，默认访客）</label>
-        <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
+        <label class="field-label" for="cmtAuthor">昵称</label>
+        <input type="text" id="cmtAuthor" placeholder="(可选)" maxlength="32" />
       </div>
       <div class="field-block">
-        <label class="field-label" for="cmtEmail">邮箱 *</label>
-        <input type="email" id="cmtEmail" placeholder="不接受QQ邮箱，则有可能会被过滤" required />
+        <label class="field-label" for="cmtEmail">邮箱 * (不接受 QQ 邮箱)</label>
+        <input type="email" id="cmtEmail" placeholder="不接受QQ邮箱, 有可能会被过滤掉" required />
       </div>
       <div class="field-block">
         <label class="field-label" for="cmtContent">想法或问题 *</label>
-        <textarea id="cmtContent" placeholder="写下你的想法或问题（至少 15 个字）..." oninput="updateCmtCount()" required></textarea>
+        <textarea id="cmtContent" placeholder="写下你的想法或问题 (至少15个字)..." oninput="updateCmtCount()" required></textarea>
         <div class="hint-line">
+          <span>不接受 qq.com, 且想法/问题须 15 个字起</span>
           <span id="cmtCharCount">0 / 15 字</span>
         </div>
       </div>
@@ -1024,11 +1103,11 @@ async function renderPublicPostPage(request, env, postId) {
         return;
       }
       if (isForbiddenQqEmail(email)) {
-        msgEl.textContent = '请留非 QQ 邮箱（不接受 qq.com），否则无法提交留言';
+        msgEl.textContent = '请留非 QQ 邮箱 (不接受 qq.com), 否则无法提交留言';
         return;
       }
       if (!content || len < MIN_COMMENT_CHARS) {
-        msgEl.textContent = '想法或问题至少需要 ' + MIN_COMMENT_CHARS + ' 个字，当前 ' + len + ' 个字';
+        msgEl.textContent = '想法或问题至少需要 ' + MIN_COMMENT_CHARS + ' 个字, 当前 ' + len + ' 个字';
         return;
       }
 

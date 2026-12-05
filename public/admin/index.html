@@ -14,11 +14,15 @@
     .tab { padding: 6px 14px; background: #d4e3f3; border: 1px solid #b5cce4; border-bottom: none; border-radius: 3px 3px 0 0; cursor: pointer; color: #2b547e; }
     .tab.active { background: #5c8ec6; color: #fff; font-weight: bold; }
     .container { display: flex; min-height: calc(100vh - 85px); flex: 1; }
-    .sidebar { width: 170px; background: #f4f7fb; border-right: 1px solid #d8dfea; padding: 10px 0; flex-shrink: 0; }
+    .sidebar { width: 180px; background: #f4f7fb; border-right: 1px solid #d8dfea; padding: 10px 0; flex-shrink: 0; }
     .side-title { background: #6d96c7; color: #fff; padding: 5px 12px; font-weight: bold; margin-bottom: 6px; }
-    .side-item { padding: 6px 16px; cursor: pointer; color: #2b547e; display: block; text-decoration: none; }
+    .side-item { padding: 6px 14px; cursor: pointer; color: #2b547e; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-decoration: none; }
     .side-item:hover { background: #e5eef7; text-decoration: underline; }
     .side-item.active-cat { background: #dbe9f8; font-weight: bold; }
+    .alert-badge { display: none; align-items: center; gap: 4px; background: #d9534f; color: #fff; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 10px; line-height: 1.3; text-decoration: none !important; }
+    .alert-badge.has-unread { display: inline-flex; }
+    .alert-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; display: inline-block; }
+    .row-new-tag { display: inline-block; background: #d9534f; color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 2px; margin-left: 6px; font-weight: bold; }
     .main { flex: 1; padding: 15px 20px; position: relative; }
     .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .batch-bar { display: none; align-items: center; gap: 10px; margin-bottom: 10px; padding: 8px 12px; background: #f4f7fb; border: 1px solid #d8dfea; border-radius: 2px; flex-wrap: wrap; }
@@ -34,7 +38,7 @@
     .btn-secondary { background: #eef3f8; color: #333; border: 1px solid #b5cce4; }
     .btn-danger { background: #d9534f; color: #fff; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-    th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
+    th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; vertical-align: top; }
     th { background: #f4f7fb; color: #2b547e; }
     .title-link { color: #1f4e78; text-decoration: none; font-weight: bold; }
     .title-link:hover { text-decoration: underline; }
@@ -127,7 +131,7 @@
 
 <div class="header">
   <div class="logo">xiaowan.uk · 随笔与技术笔记</div>
-  <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看前台 ↗</a></div>
+  <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看前台</a></div>
 </div>
 
 <div class="top-tabs">
@@ -142,13 +146,20 @@
 <div class="container">
   <div class="sidebar">
     <div class="side-title">内容管理</div>
-    <a class="side-item" onclick="createNewPost()">+ 新建随笔 (.md)</a>
-    <a class="side-item" onclick="openListView('draft')">草稿箱</a>
-    <a class="side-item" onclick="openListView('trash')">回收站</a>
-    <a class="side-item" onclick="openSubscribersView()">订阅列表</a>
+    <a class="side-item" onclick="createNewPost()"><span>+ 新建随笔 (.md)</span></a>
+    <a class="side-item" onclick="openListView('draft')"><span>草稿箱</span></a>
+    <a class="side-item" onclick="openListView('trash')"><span>回收站</span></a>
+    <a class="side-item" id="sideSubscribersLink" onclick="openSubscribersView()">
+      <span>订阅列表</span>
+      <span class="alert-badge" id="subUnreadBadge"><span class="alert-dot"></span><span id="subUnreadCount">0</span></span>
+    </a>
+    <a class="side-item" id="sideCommentsLink" onclick="openCommentsView()">
+      <span>留言列表</span>
+      <span class="alert-badge" id="cmtUnreadBadge"><span class="alert-dot"></span><span id="cmtUnreadCount">0</span></span>
+    </a>
 
     <div class="side-title" style="margin-top:15px;">分类管理</div>
-    <a class="side-item" onclick="addCategory()">+ 新建分类</a>
+    <a class="side-item" onclick="addCategory()"><span>+ 新建分类</span></a>
     <div id="categoryList"></div>
   </div>
 
@@ -207,6 +218,12 @@
       </thead>
       <tbody id="subscriberTableBody"></tbody>
     </table>
+    <table id="commentsTable" style="display:none;">
+      <thead>
+        <tr><th>ID</th><th>文章</th><th>昵称</th><th>邮箱</th><th>想法或问题</th><th>时间</th><th>操作</th></tr>
+      </thead>
+      <tbody id="commentTableBody"></tbody>
+    </table>
   </div>
 </div>
 
@@ -240,10 +257,12 @@
   let cachedCategories = [];
   let isPublishedState = false;
   let autoSaveTimer = null;
+  let notifyPollTimer = null;
   let saveQueue = Promise.resolve();
   let isApplyingRoute = false;
   const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
   const AUTO_SAVE_INTERVAL_MS = 60 * 1000;
+  const NOTIFY_POLL_INTERVAL_MS = 30 * 1000;
 
   const typeLabelMap = {
     essay: '随笔',
@@ -251,9 +270,64 @@
     diary: '日记'
   };
 
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function getAdminHeaders(extra = {}) {
     const token = sessionStorage.getItem('ADMIN_TOKEN') || '';
     return token ? { ...extra, 'X-Admin-Token': token } : extra;
+  }
+
+  function applyNotificationBadges(subCount, cmtCount) {
+    const sCount = Number(subCount || 0);
+    const cCount = Number(cmtCount || 0);
+    const subBadge = document.getElementById('subUnreadBadge');
+    const subNum = document.getElementById('subUnreadCount');
+    const cmtBadge = document.getElementById('cmtUnreadBadge');
+    const cmtNum = document.getElementById('cmtUnreadCount');
+
+    if (subBadge && subNum) {
+      subNum.textContent = String(sCount);
+      subBadge.classList.toggle('has-unread', sCount > 0);
+    }
+    if (cmtBadge && cmtNum) {
+      cmtNum.textContent = String(cCount);
+      cmtBadge.classList.toggle('has-unread', cCount > 0);
+    }
+  }
+
+  async function refreshNotifications() {
+    try {
+      const res = await fetch('/api/admin/notifications', {
+        headers: getAdminHeaders()
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      applyNotificationBadges(data.unread_subscribers, data.unread_comments);
+    } catch (_e) {}
+  }
+
+  async function markNotificationsRead(target) {
+    try {
+      await fetch('/api/admin/notifications/read', {
+        method: 'POST',
+        headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ target })
+      });
+      await refreshNotifications();
+    } catch (_e) {}
+  }
+
+  function startNotificationPolling() {
+    if (notifyPollTimer) clearInterval(notifyPollTimer);
+    notifyPollTimer = setInterval(() => {
+      refreshNotifications();
+    }, NOTIFY_POLL_INTERVAL_MS);
   }
 
   function setAutoSaveStatus(text) {
@@ -346,6 +420,8 @@
       const route = parseAdminHash();
       if (route.view === 'subscribers') {
         await openSubscribersView({ skipHash: true });
+      } else if (route.view === 'comments') {
+        await openCommentsView({ skipHash: true });
       } else if (route.view === 'list') {
         switchListTab(route.status);
         await openListView(route.status, { skipHash: true });
@@ -395,6 +471,8 @@
     setTimeout(adjustVditorHeightByWindow, 100);
     window.addEventListener('resize', adjustVditorHeightByWindow);
 
+    await refreshNotifications();
+    startNotificationPolling();
     await applyRouteFromHash();
     startAutoSaveLoop();
   };
@@ -777,7 +855,7 @@
     cachedCategories.forEach(c => {
       select.innerHTML += `<option value="${c.id}">${c.name}</option>`;
       const activeCls = String(currentFilterCategoryId) === String(c.id) ? ' active-cat' : '';
-      list.innerHTML += `<a class="side-item${activeCls}" data-cat-id="${c.id}" onclick="openCategoryView(${c.id}, '${String(c.name).replace(/'/g, "\\'")}')">${c.name} (${c.count})</a>`;
+      list.innerHTML += `<a class="side-item${activeCls}" data-cat-id="${c.id}" onclick="openCategoryView(${c.id}, '${String(c.name).replace(/'/g, "\\'")}')"><span>${c.name} (${c.count})</span></a>`;
     });
   }
 
@@ -824,6 +902,7 @@
   function showPostsTableMode() {
     document.getElementById('postsTable').style.display = 'table';
     document.getElementById('subscribersTable').style.display = 'none';
+    document.getElementById('commentsTable').style.display = 'none';
   }
 
   function supportsBatchSelection(status) {
@@ -888,7 +967,7 @@
     }
     const hard = currentListStatus === 'trash';
     const msg = hard
-      ? `确认批量彻底删除选中的 ${ids.length} 项（含清理 R2 截图）?`
+      ? `确认批量彻底删除选中的 ${ids.length} 项 (含清理 R2 截图)?`
       : `确认将选中的 ${ids.length} 项批量移入回收站?`;
     if (!confirm(msg)) return;
 
@@ -905,8 +984,8 @@
     const showCheckbox = supportsBatchSelection(status);
     document.getElementById('postTableBody').innerHTML = (posts || []).map(p => {
       const titleHtml = p.status === 'published'
-        ? `<a class="title-link" href="/post/${p.id}" target="_blank">${p.title}</a>`
-        : `${p.title}`;
+        ? `<a class="title-link" href="/post/${p.id}" target="_blank">${escHtml(p.title)}</a>`
+        : `${escHtml(p.title)}`;
       const checkCell = showCheckbox
         ? `<td><input type="checkbox" class="row-check" value="${p.id}" onchange="updateSelectedCount()" /></td>`
         : '';
@@ -915,10 +994,10 @@
           ${checkCell}
           <td>${p.id}</td>
           <td>${titleHtml}</td>
-          <td>${p.category_name || '未分类'}</td>
-          <td>${p.post_type}</td>
+          <td>${escHtml(p.category_name || '未分类')}</td>
+          <td>${escHtml(p.post_type)}</td>
           <td>${Number(p.views || 0)}</td>
-          <td>${p.created_at}</td>
+          <td>${escHtml(p.created_at)}</td>
           <td>
             <button class="btn btn-secondary" onclick="editPost(${p.id})">编辑</button>
             <button class="btn btn-danger" onclick="deletePost(${p.id}, ${status === 'trash'})">${status === 'trash' ? '彻底删除(含图)' : '回收站'}</button>
@@ -960,6 +1039,7 @@
     document.getElementById('editorView').style.display = 'none';
     document.getElementById('listView').style.display = 'block';
     document.getElementById('postsTable').style.display = 'none';
+    document.getElementById('commentsTable').style.display = 'none';
     document.getElementById('subscribersTable').style.display = 'table';
 
     const res = await fetch('/api/admin/subscribers', {
@@ -970,17 +1050,23 @@
     const total = Number(data.total ?? list.length);
     document.getElementById('listPanelTitle').textContent = `邮件订阅列表 (共 ${total} 人)`;
     document.getElementById('subscriberTableBody').innerHTML = list.length
-      ? list.map((s) => `
-          <tr>
-            <td>${s.id}</td>
-            <td>${s.email}</td>
-            <td>${s.created_at || ''}</td>
-            <td>
-              <button class="btn btn-danger" onclick="deleteSubscriber(${s.id})">移除</button>
-            </td>
-          </tr>
-        `).join('')
+      ? list.map((s) => {
+          const isNew = Number(s.is_read || 0) === 0;
+          const newTag = isNew ? '<span class="row-new-tag">新</span>' : '';
+          return `
+            <tr>
+              <td>${s.id}</td>
+              <td>${escHtml(s.email)}${newTag}</td>
+              <td>${escHtml(s.created_at || '')}</td>
+              <td>
+                <button class="btn btn-danger" onclick="deleteSubscriber(${s.id})">移除</button>
+              </td>
+            </tr>
+          `;
+        }).join('')
       : `<tr><td colspan="4" style="color:#777;">暂无订阅邮箱</td></tr>`;
+
+    await markNotificationsRead('subscribers');
   }
 
   async function deleteSubscriber(id) {
@@ -990,6 +1076,59 @@
       headers: getAdminHeaders()
     });
     await openSubscribersView({ skipHash: true });
+  }
+
+  async function openCommentsView(opts = {}) {
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'comments' });
+    }
+    configureBatchToolbar('published');
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+    document.getElementById('editorView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    document.getElementById('postsTable').style.display = 'none';
+    document.getElementById('subscribersTable').style.display = 'none';
+    document.getElementById('commentsTable').style.display = 'table';
+
+    const res = await fetch('/api/admin/comments', {
+      headers: getAdminHeaders()
+    });
+    const data = await res.json();
+    const list = data.comments || [];
+    const total = Number(data.total ?? list.length);
+    document.getElementById('listPanelTitle').textContent = `留言列表 (共 ${total} 条)`;
+    document.getElementById('commentTableBody').innerHTML = list.length
+      ? list.map((c) => {
+          const isNew = Number(c.is_read || 0) === 0;
+          const newTag = isNew ? '<span class="row-new-tag">新</span>' : '';
+          const postLabel = c.post_title ? `#${c.post_id} ${c.post_title}` : `#${c.post_id}`;
+          return `
+            <tr>
+              <td>${c.id}</td>
+              <td>${escHtml(postLabel)}</td>
+              <td>${escHtml(c.author || '访客')}${newTag}</td>
+              <td>${escHtml(c.email || '')}</td>
+              <td style="max-width:340px;white-space:pre-wrap;word-break:break-word;">${escHtml(c.content || '')}</td>
+              <td>${escHtml(c.created_at || '')}</td>
+              <td>
+                <button class="btn btn-danger" onclick="deleteComment(${c.id})">删除</button>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : `<tr><td colspan="7" style="color:#777;">暂无留言</td></tr>`;
+
+    await markNotificationsRead('comments');
+  }
+
+  async function deleteComment(id) {
+    if (!confirm('确认删除该条留言?')) return;
+    await fetch(`/api/admin/comments/${id}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders()
+    });
+    await openCommentsView({ skipHash: true });
   }
 
   async function openCategoryView(catId, catName, opts = {}) {
