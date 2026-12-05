@@ -42,6 +42,31 @@
     .title-link:hover { text-decoration: underline; }
     .publish-banner { background: #eef6ff; border: 1px solid #5c8ec6; padding: 10px 12px; margin-bottom: 12px; border-radius: 3px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
+    .md-quick-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      background: #f4f7fb;
+      border: 1px solid #b5cce4;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      flex-wrap: wrap;
+    }
+    .md-tool-btn {
+      padding: 3px 9px;
+      background: #fff;
+      color: #2b547e;
+      border: 1px solid #b5cce4;
+      border-radius: 2px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .md-tool-btn:hover {
+      background: #e5eef7;
+    }
+
     .editor-mode-bar {
       display: flex;
       align-items: center;
@@ -51,7 +76,6 @@
       background: #2b2f33;
       border: 1px solid #222528;
       border-bottom: none;
-      border-radius: 3px 3px 0 0;
       color: #c8cfd8;
       flex-wrap: wrap;
     }
@@ -75,10 +99,6 @@
       border-color: #5c8ec6;
       color: #fff;
     }
-    .mode-hint {
-      font-size: 12px;
-      color: #9aa2ac;
-    }
 
     .editor-workspace {
       display: flex;
@@ -93,8 +113,8 @@
     }
     .live-preview-pane {
       display: none;
-      width: 42%;
-      min-width: 300px;
+      width: 45%;
+      min-width: 320px;
       background: #2b2f33;
       border: 1px solid #222528;
       border-radius: 3px;
@@ -122,9 +142,8 @@
       background: #363b40;
     }
 
-    /* 源码模式：纯源码 + 行号，无渲染样式 */
     #sourceCodeBox {
-      display: none;
+      display: block;
       width: 100%;
       background: #363b40;
       border: 1px solid #222528;
@@ -167,9 +186,8 @@
       word-break: break-word;
     }
 
-    /* 非源码模式：可编辑富文本块，同步真实 MD 符号 */
     #renderedViewBox {
-      display: block;
+      display: none;
       width: 100%;
       background: #363b40;
       border: 1px solid #222528;
@@ -357,14 +375,24 @@
       <input type="text" id="postTitle" placeholder="请输入文章标题..." />
     </div>
     <div class="form-group">
-      <label class="form-label">内容 (支持粘贴截图 -> 自动剥离EXIF并保持原清晰度存至当前文档专属目录)</label>
+      <label class="form-label">内容</label>
+      <div class="md-quick-toolbar">
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('# ')">H1</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('## ')">H2</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('### ')">H3</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('**加粗文本**')">加粗</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('`行内代码`')">行内代码</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('> 引用内容\n')">引用</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('- 列表项\n')">无序列表</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('1. 列表项\n')">有序列表</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('\n```shell\n\n```\n')">代码块</button>
+        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('\n| 列1 | 列2 |\n| --- | --- |\n| 内容1 | 内容2 |\n')">表格</button>
+      </div>
       <div class="editor-mode-bar">
         <div class="mode-switch-group">
-          <button type="button" class="mode-btn" id="btnModeSource" onclick="setEditorMode('source')">源码模式</button>
-          <button type="button" class="mode-btn active" id="btnModeRendered" onclick="setEditorMode('rendered')">非源码模式 (可编辑)</button>
+          <button type="button" class="mode-btn active" id="btnModeSource" onclick="setEditorMode('source')">源码模式</button>
           <button type="button" class="mode-btn" id="btnLivePreview" onclick="toggleLivePreview()">实时预览</button>
         </div>
-        <span class="mode-hint" id="modeHintText">非源码模式: 直接点击文字/代码块编辑，自动同步真实 MD 符号</span>
       </div>
       <div class="editor-workspace">
         <div class="editor-primary-pane">
@@ -381,7 +409,7 @@
         <div class="live-preview-pane" id="livePreviewPane">
           <div class="live-preview-header">
             <span>实时预览 (与客户端同步)</span>
-            <button type="button" class="mode-btn" style="padding:2px 8px;" onclick="toggleLivePreview(false)">关闭</button>
+            <button type="button" class="mode-btn" style="padding:2px 8px;" onclick="closeLivePreviewToSource()">关闭</button>
           </div>
           <div class="live-preview-body">
             <div class="typora-rendered-doc" id="livePreviewContent"></div>
@@ -459,7 +487,7 @@
 
 <script>
   let markdownSource = '';
-  let editorMode = 'rendered';
+  let editorMode = 'source';
   let livePreviewEnabled = false;
   let isSyncingFromRendered = false;
   let currentPostId = null;
@@ -506,8 +534,29 @@
   }
 
   function insertEditorValue(snippet) {
+    const ta = document.getElementById('sourceTextarea');
+    if (editorMode === 'source' && ta) {
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const next = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+      markdownSource = next;
+      ta.value = next;
+      const pos = start + snippet.length;
+      ta.selectionStart = ta.selectionEnd = pos;
+      ta.focus();
+      updateSourceLineNumbers();
+      renderLivePreview();
+      return;
+    }
     const base = getEditorValue();
     setEditorValue(base + snippet);
+  }
+
+  function insertMdSnippet(snippet) {
+    if (editorMode !== 'source') {
+      setEditorMode('source');
+    }
+    insertEditorValue(snippet);
   }
 
   function updateSourceLineNumbers() {
@@ -777,8 +826,8 @@
     renderEditableNonSourceBlocks();
   }
 
-  function toggleLivePreview(forceState) {
-    livePreviewEnabled = typeof forceState === 'boolean' ? forceState : !livePreviewEnabled;
+  function applyLivePreviewUiState(enabled) {
+    livePreviewEnabled = !!enabled;
     const pane = document.getElementById('livePreviewPane');
     const btn = document.getElementById('btnLivePreview');
     if (pane) pane.classList.toggle('open', livePreviewEnabled);
@@ -787,6 +836,22 @@
       getEditorValue();
       renderLivePreview();
     }
+    adjustVditorHeightByWindow();
+  }
+
+  function toggleLivePreview() {
+    if (livePreviewEnabled) {
+      applyLivePreviewUiState(false);
+      setEditorMode('source');
+    } else {
+      setEditorMode('source');
+      applyLivePreviewUiState(true);
+    }
+  }
+
+  function closeLivePreviewToSource() {
+    applyLivePreviewUiState(false);
+    setEditorMode('source');
   }
 
   function setEditorMode(mode) {
@@ -797,29 +862,24 @@
       if (ta) markdownSource = ta.value;
     }
 
-    editorMode = mode === 'source' ? 'source' : 'rendered';
+    editorMode = mode === 'rendered' ? 'rendered' : 'source';
     const srcBtn = document.getElementById('btnModeSource');
-    const renBtn = document.getElementById('btnModeRendered');
     const srcBox = document.getElementById('sourceCodeBox');
     const renBox = document.getElementById('renderedViewBox');
-    const hintEl = document.getElementById('modeHintText');
     const ta = document.getElementById('sourceTextarea');
 
     if (srcBtn) srcBtn.classList.toggle('active', editorMode === 'source');
-    if (renBtn) renBtn.classList.toggle('active', editorMode === 'rendered');
 
     if (editorMode === 'source') {
       if (ta) ta.value = markdownSource;
       updateSourceLineNumbers();
       if (srcBox) srcBox.style.display = 'block';
       if (renBox) renBox.style.display = 'none';
-      if (hintEl) hintEl.textContent = '源码模式: 纯 Markdown 原文与符号，无渲染样式';
       if (ta) setTimeout(() => ta.focus(), 0);
     } else {
       renderEditableNonSourceBlocks();
       if (srcBox) srcBox.style.display = 'none';
       if (renBox) renBox.style.display = 'block';
-      if (hintEl) hintEl.textContent = '非源码模式: 直接点击文字/代码块编辑，自动同步真实 MD 符号';
     }
     renderLivePreview();
     adjustVditorHeightByWindow();
@@ -833,9 +893,9 @@
   }
 
   function handleSourceKeyDown(e) {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && livePreviewEnabled) {
       e.preventDefault();
-      setEditorMode('rendered');
+      closeLivePreviewToSource();
     }
   }
 
@@ -961,7 +1021,7 @@
   }
 
   function adjustVditorHeightByWindow() {
-    const h = Math.max(260, Math.min(540, window.innerHeight - 365));
+    const h = Math.max(260, Math.min(540, window.innerHeight - 395));
     const srcBox = document.getElementById('sourceCodeBox');
     const renBox = document.getElementById('renderedViewBox');
     const prevPane = document.getElementById('livePreviewPane');
@@ -1046,7 +1106,7 @@
   window.onload = async () => {
     await loadCategories();
     setupCodeBlockHelpers();
-    setEditorMode('rendered');
+    setEditorMode('source');
     setTimeout(adjustVditorHeightByWindow, 100);
     window.addEventListener('resize', adjustVditorHeightByWindow);
 
@@ -1238,7 +1298,7 @@
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
     setEditorValue('');
-    setEditorMode('rendered');
+    setEditorMode('source');
     setAutoSaveStatus('网页端暂存: 每分钟自动草稿 · 支持 Ctrl+S 保存');
     updatePanelHeader();
     const res = await fetch('/api/admin/posts/init', {
@@ -1744,7 +1804,7 @@
     document.getElementById('postTitle').value = post.title;
     document.getElementById('postCategory').value = post.category_id;
     setEditorValue(post.content_md);
-    setEditorMode('rendered');
+    setEditorMode('source');
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     adjustVditorHeightByWindow();
