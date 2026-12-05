@@ -294,7 +294,7 @@
             if (isAudio) {
               vditor.insertValue(`\n<audio controls src="${url}"></audio>\n`);
             } else if (isVideo) {
-              vditor.insertValue(`\n<video controls src="${url}" style="max-width:100%;"></video>\n`);
+              vditor.insertValue(`\n[视频](${url})\n`);
             } else {
               vditor.insertValue(`\n[${file.name || '附件'}](${url})\n`);
             }
@@ -600,7 +600,6 @@
 </script>
 </body>
 </html>
-
 
 
 
