@@ -19,6 +19,20 @@
       --btn-text: #2b547e;
     }
 
+    body.gray-theme {
+      --bg: #363b40;
+      --text: #c8cfd8;
+      --muted: #9aa2ac;
+      --link: #7aa2f7;
+      --accent: #8ab4f8;
+      --border: #4c535b;
+      --row-border: #424850;
+      --panel-bg: #2b2f33;
+      --active-bg: #454c54;
+      --btn-bg: #2b2f33;
+      --btn-text: #d8dee9;
+    }
+
     body.dark-theme {
       --bg: #0d1117;
       --text: #e6edf3;
@@ -196,8 +210,9 @@
   <div class="header">
     <a class="site-title" href="#cat=0" onclick="selectCategory('0'); return false;">xiaowan</a>
     <div class="theme-switch" role="group" aria-label="背景切换">
-      <button type="button" class="theme-btn active" id="btnLight" onclick="setTheme('light')">纯白背景</button>
-      <button type="button" class="theme-btn" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
+      <button type="button" class="theme-btn" id="btnGray" onclick="setTheme('gray')">深灰</button>
+      <button type="button" class="theme-btn active" id="btnLight" onclick="setTheme('light')">纯白</button>
+      <button type="button" class="theme-btn" id="btnDark" onclick="setTheme('dark')">黑色</button>
     </div>
   </div>
 
@@ -215,17 +230,22 @@
   <script>
     let activeCat = '0';
 
+    function normalizeTheme(mode) {
+      if (mode === 'gray' || mode === 'dark' || mode === 'light') return mode;
+      return 'light';
+    }
+
     function readSavedTheme() {
       try {
         const ls = localStorage.getItem('BLOG_BG_THEME');
-        if (ls === 'dark' || ls === 'light') return ls;
+        if (ls === 'gray' || ls === 'dark' || ls === 'light') return ls;
       } catch (_e) {}
-      const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
+      const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(gray|dark|light)(?:;|$)/);
       return m ? m[1] : 'light';
     }
 
     function persistTheme(mode) {
-      const val = mode === 'dark' ? 'dark' : 'light';
+      const val = normalizeTheme(mode);
       try {
         localStorage.setItem('BLOG_BG_THEME', val);
       } catch (_e) {}
@@ -233,11 +253,13 @@
     }
 
     function setTheme(mode) {
-      const isDark = mode === 'dark';
-      document.body.classList.toggle('dark-theme', isDark);
-      document.getElementById('btnLight').classList.toggle('active', !isDark);
-      document.getElementById('btnDark').classList.toggle('active', isDark);
-      persistTheme(isDark ? 'dark' : 'light');
+      const val = normalizeTheme(mode);
+      document.body.classList.toggle('gray-theme', val === 'gray');
+      document.body.classList.toggle('dark-theme', val === 'dark');
+      document.getElementById('btnGray').classList.toggle('active', val === 'gray');
+      document.getElementById('btnLight').classList.toggle('active', val === 'light');
+      document.getElementById('btnDark').classList.toggle('active', val === 'dark');
+      persistTheme(val);
     }
 
     function initTheme() {
@@ -317,3 +339,4 @@
   </script>
 </body>
 </html>
+```[cite: 17]
