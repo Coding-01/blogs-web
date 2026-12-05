@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>xiaowan · 随笔与技术笔记</title>
+  <title>xiaowan.uk · 随笔与技术笔记</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
   <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
   <style>
@@ -130,7 +130,7 @@
 <body>
 
 <div class="header">
-  <div class="logo">xiaowan · 随笔与技术笔记</div>
+  <div class="logo">xiaowan.uk · 随笔与技术笔记</div>
   <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看前台</a></div>
 </div>
 
@@ -250,6 +250,7 @@
 <script>
   let vditor;
   let currentPostId = null;
+  let currentPostDirKey = null;
   let currentPostType = 'essay';
   let currentListStatus = 'published';
   let currentFilterCategoryId = null;
@@ -269,6 +270,22 @@
     article: '文章',
     diary: '日记'
   };
+
+  function generateRandomDirKey() {
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(4);
+      window.crypto.getRandomValues(bytes);
+      return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+  }
+
+  function ensureRandomDirKey(forceNew = false) {
+    if (forceNew || !currentPostDirKey) {
+      currentPostDirKey = generateRandomDirKey();
+    }
+    return currentPostDirKey;
+  }
 
   function escHtml(s) {
     return String(s || '')
@@ -374,7 +391,8 @@
 
   function updatePanelHeader() {
     const label = typeLabelMap[currentPostType] || '随笔';
-    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...';
+    const dirKey = ensureRandomDirKey(false);
+    const idText = `post_${dirKey}`;
     document.getElementById('panelTitle').innerHTML =
       `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
   }
@@ -440,6 +458,7 @@
         });
         document.getElementById('editorView').style.display = 'block';
         document.getElementById('listView').style.display = 'none';
+        ensureRandomDirKey(true);
         updatePanelHeader();
         await initDraftSessionOnly();
         adjustVditorHeightByWindow();
@@ -661,6 +680,8 @@
 
   async function createNewPost() {
     isPublishedState = false;
+    currentPostId = null;
+    ensureRandomDirKey(true);
     currentFilterCategoryId = null;
     currentFilterCategoryName = '';
     setAdminHash({ view: 'editor', type: currentPostType });
@@ -712,10 +733,11 @@
   }
 
   async function uploadToR2Direct(blob, ext = 'webp', contentType = 'image/webp') {
+    const dirKey = ensureRandomDirKey(false);
     const res = await fetch('/api/admin/upload-url', {
       method: 'POST',
       headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ post_id: currentPostId, ext, contentType })
+      body: JSON.stringify({ post_id: currentPostId, dir_key: dirKey, ext, contentType })
     });
     if (!res.ok) {
       alert(`获取上传地址失败 (/api/admin/upload-url 状态码: ${res.status})`);
@@ -1167,6 +1189,7 @@
     const { post } = await res.json();
     if (!post) return;
     currentPostId = post.id;
+    ensureRandomDirKey(true);
     currentPostType = post.post_type || 'essay';
     isPublishedState = post.status === 'published';
     updatePanelHeader();

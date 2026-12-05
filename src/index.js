@@ -795,11 +795,13 @@ async function handleApi(request, env, reqUrl) {
   }
 
   if (method === 'POST' && path === '/api/admin/upload-url') {
-    const { post_id, ext = 'webp', contentType } = await request.json();
+    const { post_id, dir_key, ext = 'webp', contentType } = await request.json();
     if (!post_id) return jsonResponse({ error: '缺少 post_id' }, 400);
 
+    const cleanDirKey = String(dir_key || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 32);
+    const dirSegment = cleanDirKey ? `post_${cleanDirKey}` : `post_${post_id}`;
     const safeExt = String(ext || 'webp').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'webp';
-    const r2Key = `u${userId}/post_${post_id}/${Date.now()}.${safeExt}`;
+    const r2Key = `u${userId}/${dirSegment}/${Date.now()}.${safeExt}`;
     const publicDomain = (env.R2_PUBLIC_DOMAIN || '').replace(/\/+$/, '');
     const publicUrl = publicDomain ? `${publicDomain}/${r2Key}` : `${reqUrl.origin}/api/public/media/${r2Key}`;
     const bucketName = env.R2_BUCKET_NAME || 'blog-media';
@@ -994,8 +996,8 @@ async function renderPublicPostPage(request, env, postId) {
     <h2>留言</h2>
     <form onsubmit="submitComment(event)">
       <div class="field-block">
-        <label class="field-label" for="cmtAuthor">昵称</label>
-        <input type="text" id="cmtAuthor" placeholder="(可选)" maxlength="32" />
+        <label class="field-label" for="cmtAuthor">昵称 (可选, 默认访客)</label>
+        <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
       </div>
       <div class="field-block">
         <label class="field-label" for="cmtEmail">邮箱 *</label>
