@@ -210,6 +210,7 @@
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
+  const MAX_MEDIA_BYTES = 3 * 1024 * 1024 * 1024; // 3GB
 
   const typeLabelMap = {
     essay: '随笔',
@@ -264,12 +265,39 @@
         adjustVditorHeightByWindow();
       },
       upload: {
+        accept: 'image/*,video/*,audio/*,.mp4,.webm,.mov,.mkv,.avi,.mp3,.wav,.ogg,.m4a',
+        max: MAX_MEDIA_BYTES,
         handler: async (files) => {
           for (const file of files) {
-            const cleanBlob = await stripExifKeepQuality(file);
-            if (!cleanBlob) continue;
-            const url = await uploadToR2Direct(cleanBlob);
-            if (url) vditor.insertValue(`\n![截图](${url})\n`);
+            if (file.size > MAX_MEDIA_BYTES) {
+              alert(`文件超过 3GB 限制: ${file.name}`);
+              continue;
+            }
+
+            if (file.type && file.type.startsWith('image/')) {
+              const cleanBlob = await stripExifKeepQuality(file);
+              if (!cleanBlob) continue;
+              const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
+              if (url) vditor.insertValue(`\n![截图](${url})\n`);
+              continue;
+            }
+
+            const extMatch = (file.name || '').match(/\.([A-Za-z0-9]+)$/);
+            const isAudio = (file.type && file.type.startsWith('audio/')) || /\.(webm|ogg|mp3|wav|m4a)$/i.test(file.name || '');
+            const isVideo = (file.type && file.type.startsWith('video/')) || /\.(mp4|webm|mov|mkv|avi)$/i.test(file.name || '');
+            const ext = extMatch ? extMatch[1].toLowerCase() : (isAudio ? 'webm' : 'mp4');
+            const mime = file.type || (isAudio ? `audio/${ext}` : `video/${ext}`);
+
+            const url = await uploadToR2Direct(file, ext, mime);
+            if (!url) continue;
+
+            if (isAudio) {
+              vditor.insertValue(`\n<audio controls src="${url}"></audio>\n`);
+            } else if (isVideo) {
+              vditor.insertValue(`\n<video controls src="${url}" style="max-width:100%;"></video>\n`);
+            } else {
+              vditor.insertValue(`\n[${file.name || '附件'}](${url})\n`);
+            }
           }
           return null;
         }
@@ -401,7 +429,7 @@
     updatePanelHeader();
   }
 
-  // 直接剥离 EXIF（设备、GPS 坐标等元数据）并保持原宽高与最高画质导出 WebP
+  // 直接剥离 EXIF 并保持原宽高与最高画质导出 WebP
   function stripExifKeepQuality(file) {
     return new Promise((resolve) => {
       const objectUrl = URL.createObjectURL(file);
@@ -425,19 +453,31 @@
     });
   }
 
-  async function uploadToR2Direct(blob) {
+  async function uploadToR2Direct(blob, ext = 'webp', contentType = 'image/webp') {
     const res = await fetch('/api/admin/upload-url', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ post_id: currentPostId, ext: 'webp' })
+      body: JSON.stringify({ post_id: currentPostId, ext, contentType })
     });
+    if (!res.ok) {
+      alert(`获取上传地址失败 (/api/admin/upload-url 状态码: ${res.status})`);
+      return null;
+    }
     const { uploadUrl, publicUrl } = await res.json();
+    if (!uploadUrl) {
+      alert('上传地址为空, 请检查后端 /api/admin/upload-url 返回字段');
+      return null;
+    }
     const putRes = await fetch(uploadUrl, {
       method: 'PUT',
-      headers: { 'Content-Type': 'image/webp' },
+      headers: { 'Content-Type': contentType },
       body: blob
     });
-    return putRes.ok ? publicUrl : null;
+    if (!putRes.ok) {
+      alert(`上传文件失败 (状态码: ${putRes.status})`);
+      return null;
+    }
+    return publicUrl;
   }
 
   async function savePost(status) {
