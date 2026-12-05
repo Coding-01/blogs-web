@@ -105,6 +105,15 @@ function isAdminAuthorized(request, env) {
   return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
 }
 
+async function ensureViewsColumnSafe(env) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare(`ALTER TABLE posts ADD COLUMN views INTEGER DEFAULT 0`).run();
+  } catch (_e) {
+    // 列已存在或并发补列时忽略
+  }
+}
+
 async function incrementPostViews(env, postId) {
   if (!env.DB || !postId) return;
   const sql = `UPDATE posts SET views = COALESCE(views, 0) + 1 WHERE id = ? AND status = 'published'`;
@@ -112,14 +121,31 @@ async function incrementPostViews(env, postId) {
     await env.DB.prepare(sql).bind(postId).run();
   } catch (err) {
     const msg = String(err && err.message ? err.message : err);
-    if (msg.includes('no such column')) {
+    if (msg.includes('no such column') || msg.includes('views')) {
+      await ensureViewsColumnSafe(env);
       try {
-        await env.DB.prepare(`ALTER TABLE posts ADD COLUMN views INTEGER DEFAULT 0`).run();
         await env.DB.prepare(sql).bind(postId).run();
       } catch (_e) {
-        // 忽略并发补列冲突
+        // 忽略
       }
     }
+  }
+}
+
+async function queryWithViewsFallback(env, sqlWithViews, sqlWithoutViews, binds) {
+  try {
+    return await env.DB.prepare(sqlWithViews).bind(...binds).all();
+  } catch (err) {
+    const msg = String(err && err.message ? err.message : err);
+    if (msg.includes('no such column') || msg.includes('views')) {
+      await ensureViewsColumnSafe(env);
+      try {
+        return await env.DB.prepare(sqlWithViews).bind(...binds).all();
+      } catch (_e) {
+        return await env.DB.prepare(sqlWithoutViews).bind(...binds).all();
+      }
+    }
+    throw err;
   }
 }
 
@@ -154,24 +180,32 @@ async function handleApi(request, env, reqUrl) {
   if (method === 'GET' && path === '/api/public/posts') {
     const uid = reqUrl.searchParams.get('uid') || '1';
     const cat = reqUrl.searchParams.get('cat');
-    let sql = `SELECT id, title, post_type, category_id, COALESCE(views, 0) AS views, created_at, substr(content_md, 1, 200) AS summary
-               FROM posts WHERE user_id = ? AND status = 'published'`;
+    let whereSql = ` WHERE user_id = ? AND status = 'published'`;
     const binds = [uid];
     if (cat && cat !== '0') {
-      sql += ` AND category_id = ?`;
+      whereSql += ` AND category_id = ?`;
       binds.push(cat);
     }
-    sql += ` ORDER BY id DESC LIMIT 50`;
-    const { results } = await env.DB.prepare(sql).bind(...binds).all();
+    const sqlWithViews = `SELECT id, title, post_type, category_id, COALESCE(views, 0) AS views, created_at, substr(content_md, 1, 200) AS summary FROM posts${whereSql} ORDER BY id DESC LIMIT 50`;
+    const sqlWithoutViews = `SELECT id, title, post_type, category_id, 0 AS views, created_at, substr(content_md, 1, 200) AS summary FROM posts${whereSql} ORDER BY id DESC LIMIT 50`;
+    const { results } = await queryWithViewsFallback(env, sqlWithViews, sqlWithoutViews, binds);
     return jsonResponse({ posts: results }, 200, { 'Cache-Control': 'public, max-age=300' });
   }
 
   const pubPostMatch = path.match(/^\/api\/public\/posts\/(\d+)$/);
   if (method === 'GET' && pubPostMatch) {
     await incrementPostViews(env, pubPostMatch[1]);
-    const post = await env.DB.prepare(
-      `SELECT *, COALESCE(views, 0) AS views FROM posts WHERE id = ? AND status = 'published'`
-    ).bind(pubPostMatch[1]).first();
+    let post;
+    try {
+      post = await env.DB.prepare(
+        `SELECT *, COALESCE(views, 0) AS views FROM posts WHERE id = ? AND status = 'published'`
+      ).bind(pubPostMatch[1]).first();
+    } catch (_err) {
+      post = await env.DB.prepare(
+        `SELECT * FROM posts WHERE id = ? AND status = 'published'`
+      ).bind(pubPostMatch[1]).first();
+      if (post) post.views = 0;
+    }
     if (!post) return jsonResponse({ error: 'Not found' }, 404);
     return jsonResponse({ post }, 200, { 'Cache-Control': 'public, max-age=3600' });
   }
@@ -223,27 +257,35 @@ async function handleApi(request, env, reqUrl) {
   if (method === 'GET' && path === '/api/admin/posts') {
     const status = reqUrl.searchParams.get('status') || 'all';
     const categoryId = reqUrl.searchParams.get('category_id');
-    let sql = `SELECT p.id, p.title, p.status, p.post_type, p.category_id, COALESCE(p.views, 0) AS views, p.created_at, c.name AS category_name
-               FROM posts p LEFT JOIN categories c ON p.category_id = c.id WHERE p.user_id = ?`;
+    let whereSql = ` WHERE p.user_id = ?`;
     const binds = [userId];
     if (status !== 'all') {
-      sql += ` AND p.status = ?`;
+      whereSql += ` AND p.status = ?`;
       binds.push(status);
     }
     if (categoryId) {
-      sql += ` AND p.category_id = ?`;
+      whereSql += ` AND p.category_id = ?`;
       binds.push(categoryId);
     }
-    sql += ` ORDER BY p.updated_at DESC`;
-    const { results } = await env.DB.prepare(sql).bind(...binds).all();
+    const sqlWithViews = `SELECT p.id, p.title, p.status, p.post_type, p.category_id, COALESCE(p.views, 0) AS views, p.created_at, c.name AS category_name FROM posts p LEFT JOIN categories c ON p.category_id = c.id${whereSql} ORDER BY p.updated_at DESC`;
+    const sqlWithoutViews = `SELECT p.id, p.title, p.status, p.post_type, p.category_id, 0 AS views, p.created_at, c.name AS category_name FROM posts p LEFT JOIN categories c ON p.category_id = c.id${whereSql} ORDER BY p.updated_at DESC`;
+    const { results } = await queryWithViewsFallback(env, sqlWithViews, sqlWithoutViews, binds);
     return jsonResponse({ posts: results });
   }
 
   const adminPostMatch = path.match(/^\/api\/admin\/posts\/(\d+)$/);
   if (method === 'GET' && adminPostMatch) {
-    const post = await env.DB.prepare(
-      `SELECT *, COALESCE(views, 0) AS views FROM posts WHERE id = ? AND user_id = ?`
-    ).bind(adminPostMatch[1], userId).first();
+    let post;
+    try {
+      post = await env.DB.prepare(
+        `SELECT *, COALESCE(views, 0) AS views FROM posts WHERE id = ? AND user_id = ?`
+      ).bind(adminPostMatch[1], userId).first();
+    } catch (_err) {
+      post = await env.DB.prepare(
+        `SELECT * FROM posts WHERE id = ? AND user_id = ?`
+      ).bind(adminPostMatch[1], userId).first();
+      if (post) post.views = 0;
+    }
     return jsonResponse({ post });
   }
 
@@ -326,9 +368,17 @@ async function handleApi(request, env, reqUrl) {
 
 async function renderPublicPostPage(env, postId) {
   await incrementPostViews(env, postId);
-  const post = await env.DB.prepare(
-    `SELECT id, title, content_md, COALESCE(views, 0) AS views, created_at FROM posts WHERE id = ? AND status = 'published'`
-  ).bind(postId).first();
+  let post;
+  try {
+    post = await env.DB.prepare(
+      `SELECT id, title, content_md, COALESCE(views, 0) AS views, created_at FROM posts WHERE id = ? AND status = 'published'`
+    ).bind(postId).first();
+  } catch (_err) {
+    post = await env.DB.prepare(
+      `SELECT id, title, content_md, created_at FROM posts WHERE id = ? AND status = 'published'`
+    ).bind(postId).first();
+    if (post) post.views = 0;
+  }
 
   if (!post) {
     return new Response('<h1>404 Not Found</h1>', {
