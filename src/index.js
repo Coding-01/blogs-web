@@ -157,8 +157,7 @@ function renderSimpleMarkdown(md) {
         i += 1;
       }
       const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
-      const langAttr = lang ? ` data-lang="${escapeHtml(lang)}"` : '';
-      blocks.push(`<pre${langAttr}><code${cls}>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
+      blocks.push(`<pre><code${cls}>${escapeHtml(codeLines.join('\n'))}</code></pre>`);
       continue;
     }
 
@@ -258,8 +257,8 @@ function renderSimpleMarkdown(md) {
 
 function getThemeFromRequest(request) {
   const cookieHeader = request.headers.get('Cookie') || '';
-  const m = cookieHeader.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
-  return m ? m[1] : 'dark';
+  const m = cookieHeader.match(/(?:^|;\s*)blog_bg_theme=(darkgray|light|black)(?:;|$)/);
+  return m ? m[1] : 'darkgray';
 }
 
 function isAdminAuthorized(request, env) {
@@ -284,7 +283,7 @@ async function sendNotificationEmail(env, { subject, text }) {
     return { queued: false, reason: `缺少环境变量: ${missing.join(', ')}` };
   }
 
-  const defaultMailUrl = 'https://' + '[api.resend.com/emails](https://api.resend.com/emails)';
+  const defaultMailUrl = 'https://' + 'api.resend.com/emails';
   const endpoint = String(env.MAIL_API_URL || defaultMailUrl).trim();
   const toList = toAddr.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -879,7 +878,6 @@ async function renderPublicPostPage(request, env, postId) {
   }
 
   const initialTheme = getThemeFromRequest(request);
-  const isDarkInit = initialTheme === 'dark';
   const bodyHtml = renderSimpleMarkdown(post.content_md);
   const safePostId = Number(post.id);
   const html = `<!DOCTYPE html>
@@ -890,31 +888,6 @@ async function renderPublicPostPage(request, env, postId) {
   <title>${escapeHtml(post.title)} - xiaowan.uk</title>
   <style>
     :root {
-      --bg: #ffffff;
-      --text: #222222;
-      --heading: #111111;
-      --muted: #666666;
-      --link: #2b6695;
-      --border: #e5eef7;
-      --box-bg: #f4f7fb;
-      --box-border: #d8dfea;
-      --input-bg: #ffffff;
-      --input-border: #b5cce4;
-      --card-bg: #ffffff;
-      --card-border: #e1e8f0;
-      --btn-bg: #5c8ec6;
-      --btn-hover: #4778b0;
-      --code-bg: #2b2f33;
-      --code-text: #c8cfd8;
-      --inline-code-bg: #eef3f8;
-      --inline-code-text: #1f4e78;
-      --quote-border: #b5cce4;
-      --quote-text: #555555;
-      --table-head: #f4f7fb;
-    }
-
-    /* Typora Night 暗色主题（与后台预览窗口完全一致） */
-    body.dark-theme {
       --bg: #363b40;
       --text: #c8cfd8;
       --heading: #d8dee9;
@@ -938,49 +911,97 @@ async function renderPublicPostPage(request, env, postId) {
       --table-head: #2b2f33;
     }
 
+    body.theme-light {
+      --bg: #ffffff;
+      --text: #222222;
+      --heading: #111111;
+      --muted: #666666;
+      --link: #2b6695;
+      --border: #e5eef7;
+      --box-bg: #f4f7fb;
+      --box-border: #d8dfea;
+      --input-bg: #ffffff;
+      --input-border: #b5cce4;
+      --card-bg: #ffffff;
+      --card-border: #e1e8f0;
+      --btn-bg: #5c8ec6;
+      --btn-hover: #4778b0;
+      --code-bg: #2b2f33;
+      --code-text: #c8cfd8;
+      --inline-code-bg: #eef3f8;
+      --inline-code-text: #1f4e78;
+      --quote-border: #b5cce4;
+      --quote-text: #555555;
+      --table-head: #f4f7fb;
+    }
+
+    body.theme-black {
+      --bg: #000000;
+      --text: #d4dbe3;
+      --heading: #f0f4f8;
+      --muted: #8b949e;
+      --link: #79c0ff;
+      --border: #262b30;
+      --box-bg: #0d1014;
+      --box-border: #262b30;
+      --input-bg: #12161b;
+      --input-border: #30363d;
+      --card-bg: #12161b;
+      --card-border: #262b30;
+      --btn-bg: #2b6695;
+      --btn-hover: #387db5;
+      --code-bg: #161b22;
+      --code-text: #e6edf3;
+      --inline-code-bg: #161b22;
+      --inline-code-text: #79c0ff;
+      --quote-border: #484f58;
+      --quote-text: #9aa2ac;
+      --table-head: #161b22;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      max-width: 820px;
-      margin: 32px auto 64px;
-      padding: 0 24px;
+      max-width: 1040px;
+      margin: 28px auto 64px;
+      padding: 0 28px;
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       font-size: 16px;
       line-height: 1.75;
       color: var(--text);
       background: var(--bg);
     }
-    .top-nav { margin-bottom: 22px; font-size: 13px; font-family: "Microsoft YaHei", sans-serif; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .top-nav { margin-bottom: 20px; font-size: 13px; font-family: "Microsoft YaHei", sans-serif; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .top-nav a { color: var(--link); text-decoration: none; }
     .top-nav a:hover { text-decoration: underline; }
     .theme-switch { display: inline-flex; border: 1px solid var(--box-border); border-radius: 3px; overflow: hidden; background: var(--box-bg); }
-    .theme-btn { border: none; background: transparent; color: var(--text); padding: 3px 9px; font-size: 12px; font-family: "Microsoft YaHei", sans-serif; font-weight: normal; cursor: pointer; }
+    .theme-btn { border: none; background: transparent; color: var(--text); padding: 4px 10px; font-size: 12px; font-family: "Microsoft YaHei", sans-serif; font-weight: normal; cursor: pointer; }
     .theme-btn + .theme-btn { border-left: 1px solid var(--box-border); }
     .theme-btn.active { background: var(--btn-bg); color: #fff; font-weight: bold; }
 
     body > h1 {
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
-      font-size: 34px;
+      font-size: 36px;
       font-weight: 600;
       color: var(--heading);
       margin-bottom: 8px;
-      line-height: 1.3;
+      line-height: 1.35;
+      letter-spacing: 1px;
     }
     .meta {
       color: var(--muted);
       font-size: 13px;
       font-family: "Microsoft YaHei", sans-serif;
-      margin-bottom: 26px;
+      margin-bottom: 24px;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--border);
     }
 
-    /* 正文排版严格对齐 Typora */
     .content h1 {
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       font-size: 36px;
       font-weight: 600;
       color: var(--heading);
-      margin: 16px 0 22px;
+      margin: 14px 0 22px;
       line-height: 1.35;
       letter-spacing: 1px;
     }
@@ -995,7 +1016,7 @@ async function renderPublicPostPage(request, env, postId) {
     .content h3, .content h4, .content h5, .content h6 {
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       color: var(--heading);
-      margin: 20px 0 12px;
+      margin: 18px 0 12px;
       line-height: 1.4;
     }
     .content p { margin-bottom: 14px; white-space: pre-line; color: var(--text); }
@@ -1020,13 +1041,12 @@ async function renderPublicPostPage(request, env, postId) {
       font-size: 0.92em;
     }
     .content pre {
-      position: relative;
       background: var(--code-bg);
       color: var(--code-text);
       padding: 14px 18px;
       border-radius: 2px;
-      margin: 18px 0 34px;
-      overflow: visible;
+      margin: 16px 0;
+      overflow-x: auto;
     }
     .content pre code {
       font-family: "Songti SC", "SimSun", Consolas, monospace;
@@ -1035,22 +1055,6 @@ async function renderPublicPostPage(request, env, postId) {
       color: inherit;
       padding: 0;
       display: block;
-      overflow-x: auto;
-    }
-    .content pre[data-lang]::after {
-      content: attr(data-lang);
-      position: absolute;
-      right: 0;
-      bottom: -28px;
-      min-width: 110px;
-      text-align: center;
-      background: var(--code-bg);
-      color: var(--code-text);
-      font-family: Consolas, "Courier New", monospace;
-      font-size: 13px;
-      line-height: 22px;
-      padding: 1px 14px;
-      border-radius: 2px;
     }
     .content table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
     .content th, .content td { border: 1px solid var(--box-border); padding: 8px 10px; text-align: left; }
@@ -1073,15 +1077,16 @@ async function renderPublicPostPage(request, env, postId) {
     .comment-head { color: var(--muted); font-size: 12px; margin-bottom: 4px; display: flex; justify-content: space-between; }
   </style>
 </head>
-<body class="${isDarkInit ? 'dark-theme' : ''}">
+<body class="${initialTheme === 'light' ? 'theme-light' : (initialTheme === 'black' ? 'theme-black' : '')}">
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('BLOG_BG_THEME');
+        document.body.classList.remove('theme-light', 'theme-black');
         if (saved === 'light') {
-          document.body.classList.remove('dark-theme');
-        } else {
-          document.body.classList.add('dark-theme');
+          document.body.classList.add('theme-light');
+        } else if (saved === 'black') {
+          document.body.classList.add('theme-black');
         }
       } catch (_e) {}
     })();
@@ -1089,8 +1094,9 @@ async function renderPublicPostPage(request, env, postId) {
   <div class="top-nav">
     <a href="/">返回 xiaowan.uk 首页</a>
     <div class="theme-switch" role="group" aria-label="背景切换">
-      <button type="button" class="theme-btn ${isDarkInit ? 'active' : ''}" id="btnDark" onclick="setTheme('dark')">Typora深色</button>
-      <button type="button" class="theme-btn ${!isDarkInit ? 'active' : ''}" id="btnLight" onclick="setTheme('light')">纯白背景</button>
+      <button type="button" class="theme-btn active" id="btnDarkGray" onclick="setTheme('darkgray')">深灰</button>
+      <button type="button" class="theme-btn" id="btnLight" onclick="setTheme('light')">纯白</button>
+      <button type="button" class="theme-btn" id="btnBlack" onclick="setTheme('black')">黑色</button>
     </div>
   </div>
   <h1>${escapeHtml(post.title)}</h1>
@@ -1163,22 +1169,27 @@ async function renderPublicPostPage(request, env, postId) {
     function getActiveTheme() {
       try {
         const ls = localStorage.getItem('BLOG_BG_THEME');
-        if (ls === 'dark' || ls === 'light') return ls;
+        if (ls === 'darkgray' || ls === 'light' || ls === 'black') return ls;
       } catch (_e) {}
-      const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(dark|light)(?:;|$)/);
-      return m ? m[1] : 'dark';
+      const m = document.cookie.match(/(?:^|;\s*)blog_bg_theme=(darkgray|light|black)(?:;|$)/);
+      return m ? m[1] : 'darkgray';
     }
 
     function setTheme(mode) {
-      const isDark = mode === 'dark';
-      document.body.classList.toggle('dark-theme', isDark);
-      document.getElementById('btnLight').classList.toggle('active', !isDark);
-      document.getElementById('btnDark').classList.toggle('active', isDark);
-      const val = isDark ? 'dark' : 'light';
+      const normalized = (mode === 'light' || mode === 'black') ? mode : 'darkgray';
+      document.body.classList.remove('theme-light', 'theme-black');
+      if (normalized === 'light') {
+        document.body.classList.add('theme-light');
+      } else if (normalized === 'black') {
+        document.body.classList.add('theme-black');
+      }
+      document.getElementById('btnDarkGray').classList.toggle('active', normalized === 'darkgray');
+      document.getElementById('btnLight').classList.toggle('active', normalized === 'light');
+      document.getElementById('btnBlack').classList.toggle('active', normalized === 'black');
       try {
-        localStorage.setItem('BLOG_BG_THEME', val);
+        localStorage.setItem('BLOG_BG_THEME', normalized);
       } catch (_e) {}
-      document.cookie = 'blog_bg_theme=' + val + '; path=/; max-age=31536000; SameSite=Lax';
+      document.cookie = 'blog_bg_theme=' + normalized + '; path=/; max-age=31536000; SameSite=Lax';
     }
 
     function esc(s) {

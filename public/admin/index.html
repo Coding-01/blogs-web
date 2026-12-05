@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <title>xiaowan.uk · 随笔与技术笔记</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
-  <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css)" />
+  <script src="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js)"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
     body { background: #fff; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
@@ -44,158 +44,190 @@
     .title-link:hover { text-decoration: underline; }
     .publish-banner { background: #eef6ff; border: 1px solid #5c8ec6; padding: 10px 12px; margin-bottom: 12px; border-radius: 3px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
-    /* Typora Night 样式：后台编辑区与预览区同步 */
-    .vditor {
-      border: 1px solid #2b2f33 !important;
+    .editor-mode-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 10px;
+      background: #2b2f33;
+      border: 1px solid #222528;
+      border-bottom: none;
+      border-radius: 3px 3px 0 0;
+      color: #c8cfd8;
     }
-    .vditor-sv .vditor-sv__edit {
-      background-color: #363b40 !important;
-      color: #c8cfd8 !important;
-      border-right: 2px solid #262a2e !important;
-      caret-color: #ffffff !important;
+    .mode-switch-group {
+      display: inline-flex;
+      gap: 6px;
     }
-    .vditor-sv .vditor-sv__edit .vditor-sv__marker--heading,
-    .vditor-sv .vditor-sv__edit span[data-type="heading"] {
-      color: #d8dee9 !important;
-      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
+    .mode-btn {
+      padding: 4px 12px;
+      background: #363b40;
+      color: #c8cfd8;
+      border: 1px solid #4c535b;
+      border-radius: 2px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
     }
-    .vditor-sv .vditor-sv__edit .vditor-sv__marker {
-      color: #7aa2f7 !important;
+    .mode-btn.active {
+      background: #5c8ec6;
+      border-color: #5c8ec6;
+      color: #fff;
     }
-    .vditor-sv .vditor-sv__preview {
-      background-color: #363b40 !important;
-      border-left: 2px solid #262a2e !important;
-      padding: 24px 32px !important;
-    }
-    .vditor-sv .vditor-sv__preview .vditor-preview__action {
-      display: none !important;
-    }
-
-    #vditor.split-horizontal .vditor-content {
-      flex-direction: column !important;
-      height: 100% !important;
-    }
-    #vditor.split-horizontal .vditor-sv__edit {
-      width: 100% !important;
-      height: 50% !important;
-      border-right: none !important;
-      border-bottom: 3px solid #262a2e !important;
-    }
-    #vditor.split-horizontal .vditor-sv__preview {
-      width: 100% !important;
-      height: 50% !important;
-      border-left: none !important;
-      border-top: 3px solid #262a2e !important;
+    .mode-hint {
+      font-size: 12px;
+      color: #9aa2ac;
     }
 
-    /* 预览区域严格匹配 Typora 截图 */
-    .vditor-reset {
-      background-color: #363b40 !important;
-      color: #c8cfd8 !important;
-      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
-      font-size: 16px !important;
-      line-height: 1.75 !important;
+    #sourceCodeBox {
+      display: none;
+      width: 100%;
+      background: #363b40;
+      border: 1px solid #222528;
+      border-radius: 0 0 3px 3px;
+      overflow: hidden;
     }
-    .vditor-reset h1 {
-      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
-      font-size: 36px !important;
-      font-weight: 600 !important;
-      color: #d8dee9 !important;
-      border-bottom: none !important;
-      margin: 12px 0 22px !important;
-      padding-bottom: 0 !important;
+    .source-editor-wrap {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: auto;
+      background: #363b40;
+    }
+    #sourceLineNumbers {
+      width: 48px;
+      padding: 16px 8px 16px 0;
+      text-align: right;
+      user-select: none;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #7d8590;
+      background: #363b40;
+      flex-shrink: 0;
+    }
+    #sourceTextarea {
+      flex: 1;
+      min-height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 16px 20px;
+      background: #363b40;
+      color: #c8cfd8;
+      font-family: "Songti SC", "SimSun", Consolas, "Courier New", monospace;
+      font-size: 16px;
+      line-height: 1.7;
+      caret-color: #ffffff;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #renderedViewBox {
+      display: block;
+      width: 100%;
+      background: #363b40;
+      border: 1px solid #222528;
+      border-radius: 0 0 3px 3px;
+      overflow-y: auto;
+      padding: 24px 36px;
+    }
+    .typora-rendered-doc {
+      max-width: 1040px;
+      color: #c8cfd8;
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.75;
+    }
+    .typora-rendered-doc h1 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 36px;
+      font-weight: 600;
+      color: #d8dee9;
+      margin: 10px 0 22px;
+      line-height: 1.35;
       letter-spacing: 1px;
     }
-    .vditor-reset h2 {
-      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
-      font-size: 24px !important;
-      font-weight: 700 !important;
-      color: #d8dee9 !important;
-      border-bottom: none !important;
-      margin: 22px 0 18px !important;
-      padding-bottom: 0 !important;
+    .typora-rendered-doc h2 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #d8dee9;
+      margin: 22px 0 18px;
+      line-height: 1.4;
     }
-    .vditor-reset h3, .vditor-reset h4, .vditor-reset h5, .vditor-reset h6 {
-      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif !important;
-      color: #d8dee9 !important;
-      border-bottom: none !important;
+    .typora-rendered-doc h3, .typora-rendered-doc h4, .typora-rendered-doc h5, .typora-rendered-doc h6 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      color: #d8dee9;
+      margin: 18px 0 12px;
+      line-height: 1.4;
     }
-    .vditor-reset p {
-      color: #c8cfd8 !important;
-      margin-bottom: 14px !important;
-    }
-    .vditor-reset blockquote {
-      border-left: 3px solid #636b73 !important;
-      background: transparent !important;
-      color: #9aa2ac !important;
-      padding: 2px 0 2px 16px !important;
-      margin: 16px 0 16px 24px !important;
-    }
-    .vditor-reset blockquote p {
-      color: #9aa2ac !important;
-      margin-bottom: 0 !important;
-    }
-    .vditor-reset :not(pre) > code {
-      background-color: #2b2f33 !important;
-      color: #c8cfd8 !important;
-      padding: 2px 6px !important;
-      border-radius: 2px !important;
-      font-family: Consolas, "Courier New", monospace !important;
-    }
-    .vditor-sv .vditor-sv__marker--pre,
-    .vditor-sv pre.vditor-sv__pre,
-    .vditor-ir pre.vditor-ir__marker--pre,
-    .vditor-wysiwyg pre {
-      background-color: #2b2f33 !important;
-      color: #c8cfd8 !important;
-      border: none !important;
-      border-radius: 2px !important;
-      padding: 12px 16px !important;
-      font-family: Consolas, "Courier New", monospace !important;
-    }
-    .vditor-reset pre {
-      position: relative !important;
-      background-color: #2b2f33 !important;
-      color: #c8cfd8 !important;
-      border: none !important;
-      border-radius: 2px !important;
-      padding: 14px 18px !important;
-      margin: 18px 0 34px !important;
-      overflow: visible !important;
-    }
-    .vditor-reset pre code {
-      background-color: transparent !important;
-      color: #c8cfd8 !important;
-      border: none !important;
-      padding: 0 !important;
-      font-family: "Songti SC", "SimSun", Consolas, monospace !important;
-      font-size: 15px !important;
-      display: block !important;
-      overflow-x: auto !important;
-    }
-    .vditor-reset pre[data-lang]::after {
-      content: attr(data-lang);
-      position: absolute;
-      right: 0;
-      bottom: -28px;
-      min-width: 110px;
-      text-align: center;
-      background-color: #2b2f33;
+    .typora-rendered-doc p {
       color: #c8cfd8;
+      margin-bottom: 14px;
+      white-space: pre-line;
+    }
+    .typora-rendered-doc ul, .typora-rendered-doc ol {
+      margin: 10px 0 14px 24px;
+      color: #c8cfd8;
+    }
+    .typora-rendered-doc li {
+      margin-bottom: 6px;
+    }
+    .typora-rendered-doc blockquote {
+      border-left: 3px solid #636b73;
+      padding: 2px 0 2px 16px;
+      margin: 16px 0 16px 24px;
+      color: #9aa2ac;
+    }
+    .typora-rendered-doc blockquote p {
+      color: #9aa2ac;
+      margin-bottom: 0;
+    }
+    .typora-rendered-doc :not(pre) > code {
       font-family: Consolas, "Courier New", monospace;
-      font-size: 13px;
-      line-height: 22px;
-      padding: 1px 14px;
+      background: #2b2f33;
+      color: #c8cfd8;
+      padding: 2px 6px;
       border-radius: 2px;
+      font-size: 0.92em;
     }
-    .vditor-reset table th, .vditor-reset table td {
-      border: 1px solid #4c535b !important;
-      color: #c8cfd8 !important;
-      background: #363b40 !important;
+    .typora-rendered-doc pre {
+      background: #2b2f33;
+      color: #c8cfd8;
+      padding: 14px 18px;
+      border-radius: 2px;
+      margin: 16px 0;
+      overflow-x: auto;
     }
-    .vditor-reset table th {
-      background: #2b2f33 !important;
-      color: #d8dee9 !important;
+    .typora-rendered-doc pre code {
+      font-family: "Songti SC", "SimSun", Consolas, monospace;
+      font-size: 15px;
+      background: transparent;
+      color: #c8cfd8;
+      padding: 0;
+      display: block;
+    }
+    .typora-rendered-doc table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .typora-rendered-doc th, .typora-rendered-doc td {
+      border: 1px solid #4c535b;
+      padding: 8px 10px;
+      text-align: left;
+      color: #c8cfd8;
+    }
+    .typora-rendered-doc th {
+      background: #2b2f33;
+      color: #d8dee9;
+    }
+
+    #vditor {
+      display: none !important;
     }
 
     #langPicker {
@@ -277,9 +309,22 @@
       <input type="text" id="postTitle" placeholder="请输入文章标题..." />
     </div>
     <div class="form-group">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-        <label class="form-label" style="margin-bottom:0;">内容 (支持粘贴截图 -> 自动剥离EXIF并保持原清晰度存至当前文档专属目录)</label>
-        <button type="button" class="btn btn-secondary" style="padding:3px 10px; margin-right:0;" onclick="toggleSplitDirection()">切换横着分栏(上下)</button>
+      <label class="form-label">内容 (支持粘贴截图 -> 自动剥离EXIF并保持原清晰度存至当前文档专属目录)</label>
+      <div class="editor-mode-bar">
+        <div class="mode-switch-group">
+          <button type="button" class="mode-btn" id="btnModeSource" onclick="setEditorMode('source')">源码模式</button>
+          <button type="button" class="mode-btn active" id="btnModeRendered" onclick="setEditorMode('rendered')">非源码模式 (退出源码)</button>
+        </div>
+        <span class="mode-hint" id="modeHintText">非源码模式: 与客户端显示同步 · 点击此处或切换源码可编辑</span>
+      </div>
+      <div id="sourceCodeBox">
+        <div class="source-editor-wrap">
+          <div id="sourceLineNumbers">1</div>
+          <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)"></textarea>
+        </div>
+      </div>
+      <div id="renderedViewBox" onclick="handleRenderedClick(event)">
+        <div class="typora-rendered-doc" id="renderedPreviewContent"></div>
       </div>
       <div id="vditor"></div>
     </div>
@@ -353,6 +398,7 @@
 
 <script>
   let vditor;
+  let editorMode = 'rendered';
   let currentPostId = null;
   let currentPostDirKey = null;
   let currentPostType = 'essay';
@@ -375,6 +421,254 @@
     diary: '日记'
   };
 
+  function getEditorValue() {
+    const ta = document.getElementById('sourceTextarea');
+    return ta ? ta.value : '';
+  }
+
+  function setEditorValue(val) {
+    const next = String(val || '');
+    const ta = document.getElementById('sourceTextarea');
+    if (ta && ta.value !== next) {
+      ta.value = next;
+    }
+    updateSourceLineNumbers();
+    renderNonSourcePreview();
+  }
+
+  function insertEditorValue(snippet) {
+    const ta = document.getElementById('sourceTextarea');
+    if (!ta) return;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    ta.value = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+    const nextPos = start + snippet.length;
+    ta.selectionStart = ta.selectionEnd = nextPos;
+    updateSourceLineNumbers();
+    renderNonSourcePreview();
+  }
+
+  function updateSourceLineNumbers() {
+    const ta = document.getElementById('sourceTextarea');
+    const lineEl = document.getElementById('sourceLineNumbers');
+    if (!ta || !lineEl) return;
+    const lineCount = Math.max(1, ta.value.split('\n').length);
+    lineEl.textContent = Array.from({ length: lineCount }, (_v, idx) => String(idx + 1)).join('\n');
+  }
+
+  function splitTableRow(line) {
+    let trimmed = line.trim();
+    if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+    if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+    return trimmed.split('|').map((cell) => cell.trim());
+  }
+
+  function isTableDelimiterLine(line) {
+    const cells = splitTableRow(line);
+    if (!cells.length) return false;
+    return cells.every((c) => /^:?-{3,}:?$/.test(c));
+  }
+
+  function getColumnAlignments(delimiterLine) {
+    return splitTableRow(delimiterLine).map((c) => {
+      const left = c.startsWith(':');
+      const right = c.endsWith(':');
+      if (left && right) return 'center';
+      if (right) return 'right';
+      if (left) return 'left';
+      return '';
+    });
+  }
+
+  function renderInlineMd(escapedText) {
+    let out = escapedText;
+    out = out.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_m, alt, url) => {
+      return `<img src="${url}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:12px 0;" />`;
+    });
+    out = out.replace(/`([^`\n]+)`/g, (_m, code) => `<code>${code}</code>`);
+    out = out.replace(/\*\*([^*\n]+)\*\*/g, (_m, bold) => `<strong>${bold}</strong>`);
+    return out;
+  }
+
+  function renderMarkdownToHtml(md) {
+    const normalized = String(md || '').replace(/\r\n/g, '\n');
+    if (!normalized.trim()) {
+      return '<p style="color:#9aa2ac;">暂无内容，点击此处切换至源码模式编辑，或点击上方“源码模式”按钮。</p>';
+    }
+    const lines = normalized.split('\n');
+    const blocks = [];
+    let i = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (!line.trim()) {
+        i += 1;
+        continue;
+      }
+
+      const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+      if (fenceMatch) {
+        const lang = fenceMatch[1];
+        const codeLines = [];
+        i += 1;
+        while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length && /^```\s*$/.test(lines[i])) {
+          i += 1;
+        }
+        const cls = lang ? ` class="language-${escHtml(lang)}"` : '';
+        blocks.push(`<pre><code${cls}>${escHtml(codeLines.join('\n'))}</code></pre>`);
+        continue;
+      }
+
+      if (
+        line.includes('|') &&
+        i + 1 < lines.length &&
+        isTableDelimiterLine(lines[i + 1])
+      ) {
+        const headers = splitTableRow(line);
+        const aligns = getColumnAlignments(lines[i + 1]);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim() && lines[i].includes('|') && !isTableDelimiterLine(lines[i])) {
+          bodyRows.push(splitTableRow(lines[i]));
+          i += 1;
+        }
+        const thHtml = headers
+          .map((h, idx) => {
+            const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+            return `<th${al}>${renderInlineMd(escHtml(h))}</th>`;
+          })
+          .join('');
+        const trHtml = bodyRows
+          .map((row) => {
+            const tds = headers
+              .map((_h, idx) => {
+                const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+                return `<td${al}>${renderInlineMd(escHtml(row[idx] || ''))}</td>`;
+              })
+              .join('');
+            return `<tr>${tds}</tr>`;
+          })
+          .join('');
+        blocks.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
+        continue;
+      }
+
+      if (/^>\s?/.test(line)) {
+        const quoteLines = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) {
+          quoteLines.push(lines[i].replace(/^>\s?/, ''));
+          i += 1;
+        }
+        blocks.push(`<blockquote><p>${renderInlineMd(escHtml(quoteLines.join('\n')))}</p></blockquote>`);
+        continue;
+      }
+
+      const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
+      if (headingMatch) {
+        const level = headingMatch[1].length;
+        blocks.push(`<h${level}>${renderInlineMd(escHtml(headingMatch[2]))}</h${level}>`);
+        i += 1;
+        continue;
+      }
+
+      if (/^[-*]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+          const text = lines[i].replace(/^[-*]\s+/, '');
+          items.push(`<li>${renderInlineMd(escHtml(text))}</li>`);
+          i += 1;
+        }
+        blocks.push(`<ul>${items.join('')}</ul>`);
+        continue;
+      }
+
+      if (/^\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+          const text = lines[i].replace(/^\d+\.\s+/, '');
+          items.push(`<li>${renderInlineMd(escHtml(text))}</li>`);
+          i += 1;
+        }
+        blocks.push(`<ol>${items.join('')}</ol>`);
+        continue;
+      }
+
+      const paraLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^```([a-zA-Z0-9_-]*)\s*$/.test(lines[i]) &&
+        !/^>\s?/.test(lines[i]) &&
+        !/^(#{1,6})\s+/.test(lines[i]) &&
+        !/^[-*]\s+/.test(lines[i]) &&
+        !/^\d+\.\s+/.test(lines[i]) &&
+        !(lines[i].includes('|') && i + 1 < lines.length && isTableDelimiterLine(lines[i + 1]))
+      ) {
+        paraLines.push(lines[i]);
+        i += 1;
+      }
+      blocks.push(`<p>${renderInlineMd(escHtml(paraLines.join('\n')))}</p>`);
+    }
+
+    return blocks.join('\n');
+  }
+
+  function renderNonSourcePreview() {
+    const previewEl = document.getElementById('renderedPreviewContent');
+    if (!previewEl) return;
+    previewEl.innerHTML = renderMarkdownToHtml(getEditorValue());
+  }
+
+  function setEditorMode(mode) {
+    editorMode = mode === 'source' ? 'source' : 'rendered';
+    const srcBtn = document.getElementById('btnModeSource');
+    const renBtn = document.getElementById('btnModeRendered');
+    const srcBox = document.getElementById('sourceCodeBox');
+    const renBox = document.getElementById('renderedViewBox');
+    const hintEl = document.getElementById('modeHintText');
+    const ta = document.getElementById('sourceTextarea');
+
+    if (srcBtn) srcBtn.classList.toggle('active', editorMode === 'source');
+    if (renBtn) renBtn.classList.toggle('active', editorMode === 'rendered');
+
+    if (editorMode === 'source') {
+      if (srcBox) srcBox.style.display = 'block';
+      if (renBox) renBox.style.display = 'none';
+      if (hintEl) hintEl.textContent = '源码模式: 编辑原始 Markdown · 点击“非源码模式”退出源码';
+      updateSourceLineNumbers();
+      if (ta) setTimeout(() => ta.focus(), 0);
+    } else {
+      renderNonSourcePreview();
+      if (srcBox) srcBox.style.display = 'none';
+      if (renBox) renBox.style.display = 'block';
+      if (hintEl) hintEl.textContent = '非源码模式: 与客户端显示同步 · 点击内容区或“源码模式”进入源码';
+      document.getElementById('langPicker').style.display = 'none';
+    }
+    adjustVditorHeightByWindow();
+  }
+
+  function handleSourceInput() {
+    updateSourceLineNumbers();
+    renderNonSourcePreview();
+  }
+
+  function handleSourceKeyDown(e) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      setEditorMode('rendered');
+    }
+  }
+
+  function handleRenderedClick(e) {
+    if (e.target && e.target.tagName === 'A') return;
+    setEditorMode('source');
+  }
+
   function generateRandomDirKey() {
     if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
       const bytes = new Uint8Array(4);
@@ -389,21 +683,6 @@
       currentPostDirKey = generateRandomDirKey();
     }
     return currentPostDirKey;
-  }
-
-  function syncPreviewCodeBadges() {
-    const previewRoot = document.querySelector('#vditor .vditor-sv__preview');
-    if (!previewRoot) return;
-    previewRoot.querySelectorAll('pre').forEach((pre) => {
-      const codeEl = pre.querySelector('code');
-      const cls = codeEl ? (codeEl.className || '') : '';
-      const m = cls.match(/language-([a-zA-Z0-9_-]+)/);
-      if (m && m[1]) {
-        pre.setAttribute('data-lang', m[1]);
-      } else {
-        pre.removeAttribute('data-lang');
-      }
-    });
   }
 
   function escHtml(s) {
@@ -478,7 +757,7 @@
       const editorVisible = document.getElementById('editorView').style.display !== 'none';
       if (!editorVisible) return;
       const title = document.getElementById('postTitle').value.trim();
-      const content_md = (vditor && vditor.vditor) ? vditor.getValue() : '';
+      const content_md = getEditorValue();
       if (!title && !content_md.trim()) return;
       enqueueSave('draft', { silent: true, stayInEditor: true });
     }, AUTO_SAVE_INTERVAL_MS);
@@ -504,8 +783,7 @@
   }
 
   function toggleSplitDirection() {
-    document.getElementById('vditor').classList.toggle('split-horizontal');
-    adjustVditorHeightByWindow();
+    setEditorMode(editorMode === 'source' ? 'rendered' : 'source');
   }
 
   function updatePanelHeader() {
@@ -517,16 +795,11 @@
   }
 
   function adjustVditorHeightByWindow() {
-    const el = document.getElementById('vditor');
-    if (!el) return;
-    const h = Math.max(220, Math.min(520, window.innerHeight - 365));
-    el.style.height = `${h}px`;
-    const contentEl = el.querySelector('.vditor-content');
-    const toolbarEl = el.querySelector('.vditor-toolbar');
-    const toolbarH = toolbarEl ? toolbarEl.offsetHeight : 36;
-    if (contentEl) {
-      contentEl.style.height = `${Math.max(160, h - toolbarH)}px`;
-    }
+    const h = Math.max(240, Math.min(520, window.innerHeight - 365));
+    const srcBox = document.getElementById('sourceCodeBox');
+    const renBox = document.getElementById('renderedViewBox');
+    if (srcBox) srcBox.style.height = `${h}px`;
+    if (renBox) renBox.style.height = `${h}px`;
   }
 
   function parseAdminHash() {
@@ -606,6 +879,7 @@
     await loadCategories();
     initVditor();
     setupCodeBlockHelpers();
+    setEditorMode('rendered');
     setTimeout(adjustVditorHeightByWindow, 100);
     window.addEventListener('resize', adjustVditorHeightByWindow);
 
@@ -642,34 +916,89 @@
   }
 
   function initVditor() {
-    vditor = new Vditor('vditor', {
-      height: 520,
-      mode: 'sv',
-      placeholder: '在此使用 Markdown 编写内容...',
-      cache: { enable: false },
-      preview: {
-        actions: [],
-        hljs: {
-          enable: false
+    updateSourceLineNumbers();
+    renderNonSourcePreview();
+  }
+
+  function setupCodeBlockHelpers() {
+    const picker = document.getElementById('langPicker');
+    const ta = document.getElementById('sourceTextarea');
+    const srcBox = document.getElementById('sourceCodeBox');
+
+    function getCaretPos() {
+      const rect = ta ? ta.getBoundingClientRect() : { left: 220, top: 260 };
+      return {
+        x: (rect.left || 220) + 40,
+        y: (rect.top || 260) + 80
+      };
+    }
+
+    function showLangPicker() {
+      const pos = getCaretPos();
+      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
+      picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
+      picker.style.display = 'flex';
+    }
+
+    window.applyFenceLang = function(lang) {
+      picker.style.display = 'none';
+      const raw = getEditorValue();
+      const lines = raw.split('\n');
+      const idx = lines.findIndex((l) => l.trim() === '```');
+      if (idx !== -1) {
+        lines[idx] = '```' + lang;
+        setEditorValue(lines.join('\n'));
+      }
+      if (ta) ta.focus();
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!picker.contains(e.target)) {
+        picker.style.display = 'none';
+      }
+    });
+
+    if (srcBox) {
+      srcBox.addEventListener('keyup', (e) => {
+        if (e.key === '`' || e.key === ' ') {
+          const val = getEditorValue();
+          const lines = val.split('\n');
+          const fenceIndices = lines
+            .map((l, i) => (/^```/.test(l.trim()) ? i : -1))
+            .filter((i) => i >= 0);
+
+          if (fenceIndices.length >= 2) {
+            picker.style.display = 'none';
+            const firstIdx = fenceIndices[0];
+            const lastIdx = fenceIndices[fenceIndices.length - 1];
+            const cleaned = lines.filter((l, i) => {
+              if (i <= firstIdx || i >= lastIdx) return true;
+              return l.trim() !== '``';
+            });
+            if (cleaned.length !== lines.length) {
+              setEditorValue(cleaned.join('\n'));
+            }
+            return;
+          }
+
+          const hasBareLine = lines.some((l) => l.trim() === '```');
+          const hasLangFence = lines.some((l) => /^```[A-Za-z0-9_-]+/.test(l.trim()));
+          if (hasBareLine && !hasLangFence && fenceIndices.length === 1) {
+            showLangPicker();
+          } else {
+            picker.style.display = 'none';
+          }
         }
-      },
-      input: () => {
-        setTimeout(syncPreviewCodeBadges, 0);
-      },
-      after: () => {
-        adjustVditorHeightByWindow();
-        syncPreviewCodeBadges();
-        const previewRoot = document.querySelector('#vditor .vditor-sv__preview');
-        if (previewRoot && window.MutationObserver) {
-          const obs = new MutationObserver(() => syncPreviewCodeBadges());
-          obs.observe(previewRoot, { childList: true, subtree: true });
-        }
-      },
-      upload: {
-        accept: 'image/*,.png,.jpg,.jpeg,.webp,.gif',
-        max: MAX_IMAGE_BYTES,
-        handler: async (files) => {
-          for (const file of files) {
+      });
+
+      srcBox.addEventListener('paste', async (e) => {
+        const clipboard = e.clipboardData;
+        if (!clipboard) return;
+
+        if (clipboard.files && clipboard.files.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          for (const file of clipboard.files) {
             if (!file.type || !file.type.startsWith('image/')) {
               alert(`已移除非图片上传, 仅允许图片文件: ${file.name || '未知文件'}`);
               continue;
@@ -689,128 +1018,46 @@
               continue;
             }
             const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
-            if (url) vditor.insertValue(`\n![截图](${url})\n`);
+            if (url) insertEditorValue(`\n![截图](${url})\n`);
           }
-          return null;
-        }
-      }
-    });
-  }
-
-  function setupCodeBlockHelpers() {
-    const picker = document.getElementById('langPicker');
-    const editorRoot = document.getElementById('vditor');
-
-    function getCaretPos() {
-      const sel = window.getSelection();
-      if (!sel || !sel.rangeCount) return { x: 220, y: 260 };
-      const rect = sel.getRangeAt(0).getBoundingClientRect();
-      return {
-        x: rect.left || 220,
-        y: (rect.bottom || 260) + 6
-      };
-    }
-
-    function showLangPicker() {
-      const pos = getCaretPos();
-      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
-      picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
-      picker.style.display = 'flex';
-    }
-
-    window.applyFenceLang = function(lang) {
-      picker.style.display = 'none';
-      const raw = vditor.getValue();
-      const lines = raw.split('\n');
-      const idx = lines.findIndex((l) => l.trim() === '```');
-      if (idx !== -1) {
-        lines[idx] = '```' + lang;
-        vditor.setValue(lines.join('\n'));
-      }
-      setTimeout(syncPreviewCodeBadges, 0);
-      vditor.focus();
-    };
-
-    document.addEventListener('click', (e) => {
-      if (!picker.contains(e.target)) {
-        picker.style.display = 'none';
-      }
-    });
-
-    editorRoot.addEventListener('keyup', (e) => {
-      if (e.key === '`' || e.key === ' ') {
-        const val = vditor.getValue();
-        const lines = val.split('\n');
-        const fenceIndices = lines
-          .map((l, i) => (/^```/.test(l.trim()) ? i : -1))
-          .filter((i) => i >= 0);
-
-        if (fenceIndices.length >= 2) {
-          picker.style.display = 'none';
-          const firstIdx = fenceIndices[0];
-          const lastIdx = fenceIndices[fenceIndices.length - 1];
-          const cleaned = lines.filter((l, i) => {
-            if (i <= firstIdx || i >= lastIdx) return true;
-            return l.trim() !== '``';
-          });
-          if (cleaned.length !== lines.length) {
-            vditor.setValue(cleaned.join('\n'));
-          }
-          setTimeout(syncPreviewCodeBadges, 0);
           return;
         }
 
-        const hasBareLine = lines.some((l) => l.trim() === '```');
-        const hasLangFence = lines.some((l) => /^```[A-Za-z0-9_-]+/.test(l.trim()));
-        if (hasBareLine && !hasLangFence && fenceIndices.length === 1) {
-          showLangPicker();
-        } else {
-          picker.style.display = 'none';
+        const text = clipboard.getData('text/plain');
+        if (!text) return;
+
+        const normalized = text.replace(/\r\n/g, '\n');
+        const currentMd = getEditorValue();
+        const fenceCount = (currentMd.match(/^```/gm) || []).length;
+        const insideOpenFence = fenceCount % 2 === 1;
+
+        if (insideOpenFence) {
+          e.preventDefault();
+          e.stopPropagation();
+          const lines = currentMd.split('\n');
+          const lastOpenIdx = lines.map((l, i) => (l.startsWith('```') ? i : -1)).filter((i) => i >= 0).pop();
+          if (lastOpenIdx !== undefined) {
+            const before = lines.slice(0, lastOpenIdx + 1);
+            const after = lines.slice(lastOpenIdx + 1).filter((l) => l.trim() !== '```');
+            setEditorValue([...before, ...after, normalized, '```'].join('\n'));
+          } else {
+            insertEditorValue(normalized);
+          }
+          return;
         }
-      }
-    });
 
-    editorRoot.addEventListener('paste', (e) => {
-      const clipboard = e.clipboardData;
-      if (!clipboard) return;
-      if (clipboard.files && clipboard.files.length > 0) return;
-
-      const text = clipboard.getData('text/plain');
-      if (!text) return;
-
-      const normalized = text.replace(/\r\n/g, '\n');
-      const currentMd = vditor.getValue();
-      const fenceCount = (currentMd.match(/^```/gm) || []).length;
-      const insideOpenFence = fenceCount % 2 === 1;
-
-      if (insideOpenFence) {
-        e.preventDefault();
-        e.stopPropagation();
-        const lines = currentMd.split('\n');
-        const lastOpenIdx = lines.map((l, i) => (l.startsWith('```') ? i : -1)).filter((i) => i >= 0).pop();
-        if (lastOpenIdx !== undefined) {
-          const before = lines.slice(0, lastOpenIdx + 1);
-          const after = lines.slice(lastOpenIdx + 1).filter((l) => l.trim() !== '```');
-          vditor.setValue([...before, ...after, normalized, '```'].join('\n'));
-        } else {
-          vditor.insertValue(normalized);
+        if (/[~`*_#\[\]]/.test(normalized)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
+          if (looksLikeShell) {
+            insertEditorValue('\n```shell\n' + normalized + '\n```\n');
+          } else {
+            insertEditorValue(normalized);
+          }
         }
-        setTimeout(syncPreviewCodeBadges, 0);
-        return;
-      }
-
-      if (/[~`*_#\[\]]/.test(normalized)) {
-        e.preventDefault();
-        e.stopPropagation();
-        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
-        if (looksLikeShell) {
-          vditor.insertValue('\n```shell\n' + normalized + '\n```\n');
-        } else {
-          vditor.insertValue(normalized);
-        }
-        setTimeout(syncPreviewCodeBadges, 0);
-      }
-    }, true);
+      }, true);
+    }
   }
 
   async function createNewPost() {
@@ -824,7 +1071,8 @@
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
-    if (vditor && vditor.vditor) vditor.setValue('');
+    setEditorValue('');
+    setEditorMode('rendered');
     setAutoSaveStatus('网页端暂存: 每分钟自动草稿 · 支持 Ctrl+S 保存');
     updatePanelHeader();
     const res = await fetch('/api/admin/posts/init', {
@@ -901,7 +1149,7 @@
     const stayInEditor = !!opts.stayInEditor;
     const allowEmptyTitleForDraft = !!opts.allowEmptyTitleForDraft;
     const rawTitle = document.getElementById('postTitle').value.trim();
-    const content_md = vditor.getValue();
+    const content_md = getEditorValue();
     const category_id = document.getElementById('postCategory').value || 1;
 
     let effectiveStatus = status;
@@ -1048,9 +1296,7 @@
       document.getElementById('editorView').style.display = 'block';
       document.getElementById('listView').style.display = 'none';
       adjustVditorHeightByWindow();
-      if (vditor) {
-        vditor.focus();
-      }
+      renderNonSourcePreview();
     } else {
       openListView(param);
     }
@@ -1330,8 +1576,8 @@
     updatePanelHeader();
     document.getElementById('postTitle').value = post.title;
     document.getElementById('postCategory').value = post.category_id;
-    vditor.setValue(post.content_md);
-    setTimeout(syncPreviewCodeBadges, 0);
+    setEditorValue(post.content_md);
+    setEditorMode('rendered');
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     adjustVditorHeightByWindow();
