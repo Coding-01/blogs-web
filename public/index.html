@@ -5,44 +5,233 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>XIAOWAN.UK · 随笔与技术笔记</title>
   <style>
+    :root {
+      --bg: #ffffff;
+      --text: #333333;
+      --muted: #777777;
+      --link: #1f4e78;
+      --accent: #2b6695;
+      --border: #d8dfea;
+      --row-border: #edf2f7;
+      --panel-bg: #f4f7fb;
+      --active-bg: #e5eef7;
+      --btn-bg: #f4f7fb;
+      --btn-text: #2b547e;
+    }
+
+    body.dark-theme {
+      --bg: #0d1117;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --link: #58a6ff;
+      --accent: #79c0ff;
+      --border: #263241;
+      --row-border: #1c2430;
+      --panel-bg: #131a24;
+      --active-bg: #1d2a3a;
+      --btn-bg: #131a24;
+      --btn-text: #c9d1d9;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; }
-    body { background: #fff; color: #333; line-height: 1.6; }
-    .header { max-width: 900px; margin: 0 auto; padding: 24px 20px 14px; border-bottom: 1px solid #e5eef7; display: flex; justify-content: space-between; align-items: baseline; }
-    .site-title { font-size: 22px; font-weight: bold; color: #2b6695; text-decoration: none; }
-    .container { max-width: 900px; margin: 0 auto; padding: 18px 20px; display: flex; gap: 28px; }
-    .main { flex: 1; }
-    .sidebar { width: 180px; flex-shrink: 0; }
-    .side-title { font-size: 13px; font-weight: bold; color: #2b547e; padding-bottom: 6px; margin-bottom: 8px; border-bottom: 1px solid #e5eef7; }
-    .cat-item { display: block; padding: 5px 8px; color: #2b547e; text-decoration: none; font-size: 13px; cursor: pointer; border-radius: 2px; }
-    .cat-item:hover, .cat-item.active { background: #eef5fc; font-weight: bold; }
-    .post-list { list-style: none; }
-    .post-item { padding: 10px 4px; border-bottom: 1px solid #f0f4f8; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-    .post-link { color: #1f4e78; text-decoration: none; font-size: 15px; font-weight: 500; }
-    .post-link:hover { text-decoration: underline; }
-    .post-date { color: #888; font-size: 12px; flex-shrink: 0; }
-    @media (max-width: 700px) {
-      .container { flex-direction: column; }
-      .sidebar { width: 100%; }
+    body { background: var(--bg); color: var(--text); line-height: 1.6; min-height: 100vh; }
+
+    .header {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 20px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .site-title {
+      font-size: 22px;
+      font-weight: bold;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 0.5px;
+    }
+    .theme-switch {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+      background: var(--panel-bg);
+    }
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--btn-text);
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .theme-btn + .theme-btn {
+      border-left: 1px solid var(--border);
+    }
+    .theme-btn.active {
+      background: var(--active-bg);
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 18px 20px;
+      display: flex;
+      align-items: flex-start;
+      gap: 24px;
+    }
+
+    .sidebar {
+      width: 190px;
+      flex-shrink: 0;
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 0;
+    }
+    .side-title {
+      font-size: 13px;
+      font-weight: bold;
+      color: var(--btn-text);
+      padding: 0 12px 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 6px;
+    }
+    .cat-item {
+      display: block;
+      padding: 6px 14px;
+      color: var(--btn-text);
+      text-decoration: none;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .cat-item:hover {
+      background: var(--active-bg);
+    }
+    .cat-item.active {
+      background: var(--active-bg);
+      color: var(--accent);
+      font-weight: bold;
+      border-left: 3px solid var(--accent);
+      padding-left: 11px;
+    }
+
+    .main {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      background: var(--bg);
+    }
+    .post-list {
+      list-style: none;
+    }
+    .post-item {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--row-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    .post-item:last-child {
+      border-bottom: none;
+    }
+    .post-link {
+      color: var(--link);
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+      min-width: 0;
+    }
+    .post-link:hover {
+      text-decoration: underline;
+    }
+    .post-meta {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 12px;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .post-views {
+      min-width: 64px;
+      text-align: right;
+    }
+
+    @media (max-width: 720px) {
+      .container {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+      }
+      .post-item {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .post-link {
+        white-space: normal;
+        flex: 1 1 100%;
+      }
+      .post-meta {
+        width: 100%;
+        justify-content: space-between;
+      }
     }
   </style>
 </head>
 <body>
   <div class="header">
     <a class="site-title" href="/">XIAOWAN.UK</a>
+    <div class="theme-switch" role="group" aria-label="背景切换">
+      <button type="button" class="theme-btn active" id="btnLight" onclick="setTheme('light')">纯白背景</button>
+      <button type="button" class="theme-btn" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
+    </div>
   </div>
 
   <div class="container">
-    <div class="main">
-      <ul class="post-list" id="postList"></ul>
-    </div>
-    <div class="sidebar">
+    <aside class="sidebar">
       <div class="side-title">分类</div>
       <div id="categoryList"></div>
-    </div>
+    </aside>
+
+    <main class="main">
+      <ul class="post-list" id="postList"></ul>
+    </main>
   </div>
 
   <script>
     let activeCat = '0';
+
+    function setTheme(mode) {
+      const isDark = mode === 'dark';
+      document.body.classList.toggle('dark-theme', isDark);
+      document.getElementById('btnLight').classList.toggle('active', !isDark);
+      document.getElementById('btnDark').classList.toggle('active', isDark);
+      try {
+        localStorage.setItem('BLOG_BG_THEME', isDark ? 'dark' : 'light');
+      } catch (_e) {}
+    }
+
+    function initTheme() {
+      let saved = 'light';
+      try {
+        saved = localStorage.getItem('BLOG_BG_THEME') || 'light';
+      } catch (_e) {}
+      setTheme(saved === 'dark' ? 'dark' : 'light');
+    }
 
     async function loadCategories() {
       const res = await fetch('/api/public/categories');
@@ -65,7 +254,10 @@
       list.innerHTML = (data.posts || []).map((p) => `
         <li class="post-item">
           <a class="post-link" href="/post/${p.id}">${p.title}</a>
-          <span class="post-date">${p.created_at || ''}</span>
+          <span class="post-meta">
+            <span class="post-date">${p.created_at || ''}</span>
+            <span class="post-views">阅读: ${Number(p.views || 0)}</span>
+          </span>
         </li>
       `).join('');
     }
@@ -77,6 +269,7 @@
     }
 
     window.onload = async () => {
+      initTheme();
       await loadCategories();
       await loadPosts('0');
     };
