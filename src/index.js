@@ -994,18 +994,17 @@ async function renderPublicPostPage(request, env, postId) {
     <h2>留言</h2>
     <form onsubmit="submitComment(event)">
       <div class="field-block">
-        <label class="field-label" for="cmtAuthor">昵称 (可选, 默认访客)</label>
-        <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
+        <label class="field-label" for="cmtAuthor">昵称</label>
+        <input type="text" id="cmtAuthor" placeholder="(可选)" maxlength="32" />
       </div>
       <div class="field-block">
         <label class="field-label" for="cmtEmail">邮箱 *</label>
-        <input type="email" id="cmtEmail" placeholder="请留非 QQ 邮箱 (如 name@gmail.com / 域名邮箱)" required />
+        <input type="email" id="cmtEmail" placeholder="QQ邮箱有可能会被过滤掉" required />
       </div>
       <div class="field-block">
-        <label class="field-label" for="cmtContent">想法或问题 * (至少 15 个字)</label>
+        <label class="field-label" for="cmtContent">想法或问题 *</label>
         <textarea id="cmtContent" placeholder="写下你的想法或问题 (至少 15 个字)..." oninput="updateCmtCount()" required></textarea>
         <div class="hint-line">
-          <span>不接受 qq.com, 且想法/问题须 15 个字起</span>
           <span id="cmtCharCount">0 / 15 字</span>
         </div>
       </div>
