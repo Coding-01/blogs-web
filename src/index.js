@@ -97,6 +97,14 @@ function renderSimpleMarkdown(md) {
   return `<p>${html}</p>`;
 }
 
+function isAdminAuthorized(request, env) {
+  if (!env.ADMIN_TOKEN) return true;
+  const headerToken = request.headers.get('X-Admin-Token') || '';
+  const authHeader = request.headers.get('Authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
+}
+
 async function cleanupUnusedPostMedia(env, userId, postId, contentMd) {
   if (!postId) return;
   const mdText = contentMd || '';
@@ -120,6 +128,10 @@ async function handleApi(request, env, reqUrl) {
   const path = reqUrl.pathname;
   const method = request.method;
   const userId = 1;
+
+  if (path.startsWith('/api/admin/') && !isAdminAuthorized(request, env)) {
+    return jsonResponse({ error: 'Unauthorized' }, 401);
+  }
 
   if (method === 'GET' && path === '/api/public/posts') {
     const uid = reqUrl.searchParams.get('uid') || '1';
