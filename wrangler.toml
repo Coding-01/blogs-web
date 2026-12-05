@@ -1,0 +1,20 @@
+name = "blogs-web"
+main = "src/index.js"
+compatibility_date = "2026-05-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "xiaowan-blog-db"
+database_id = "填入你的_D1_database_id"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "blog-media"
+
+[vars]
+R2_BUCKET_NAME = "blog-media"
+R2_PUBLIC_DOMAIN = "https://img.xiaowan.uk"
