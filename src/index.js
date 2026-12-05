@@ -875,7 +875,7 @@ async function renderPublicPostPage(request, env, postId) {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(post.title)} - xiaowan.uk</title>
+  <title>${escapeHtml(post.title)} - xiaowan</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -973,7 +973,7 @@ async function renderPublicPostPage(request, env, postId) {
     })();
   </script>
   <div class="top-nav">
-    <a href="/">返回 xiaowan.uk 首页</a>
+    <a href="/">返回 xiaowan 首页</a>
     <div class="theme-switch" role="group" aria-label="背景切换">
       <button type="button" class="theme-btn ${!isDarkInit ? 'active' : ''}" id="btnLight" onclick="setTheme('light')">纯白背景</button>
       <button type="button" class="theme-btn ${isDarkInit ? 'active' : ''}" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
