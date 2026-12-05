@@ -19,7 +19,7 @@
     .side-item { padding: 6px 16px; cursor: pointer; color: #2b547e; display: block; text-decoration: none; }
     .side-item:hover { background: #e5eef7; text-decoration: underline; }
     .main { flex: 1; padding: 15px 20px; position: relative; }
-    .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 12px; }
+    .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
     .form-group { margin-bottom: 12px; position: relative; }
     .form-label { display: block; margin-bottom: 5px; font-weight: bold; }
     input[type="text"], select { width: 100%; padding: 7px 10px; border: 1px solid #b5cce4; border-radius: 2px; outline: none; }
@@ -30,8 +30,8 @@
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
+    .publish-banner { background: #eef6ff; border: 1px solid #5c8ec6; padding: 10px 12px; margin-bottom: 12px; border-radius: 3px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
-    /* 编写区纯白底, 预览区浅蓝灰底, 仅留实时预览 */
     .vditor-sv .vditor-sv__edit {
       background-color: #ffffff !important;
       border-right: 2px solid #5c8ec6 !important;
@@ -44,7 +44,6 @@
       display: none !important;
     }
 
-    /* 横着分栏(上下分栏)及横向分割线 */
     #vditor.split-horizontal .vditor-content {
       flex-direction: column !important;
       height: 100% !important;
@@ -62,7 +61,6 @@
       border-top: 3px solid #5c8ec6 !important;
     }
 
-    /* 加深代码块底色与边框, 清晰区分开始与结尾 */
     .vditor-sv .vditor-sv__marker--pre,
     .vditor-sv pre.vditor-sv__pre,
     .vditor-ir pre.vditor-ir__marker--pre,
@@ -83,7 +81,6 @@
       border-radius: 4px !important;
     }
 
-    /* 输入 ``` 时的语言选择浮层 */
     #langPicker {
       display: none;
       position: fixed;
@@ -149,7 +146,10 @@
   </div>
 
   <div class="main" id="editorView">
-    <div class="panel-bar" id="panelTitle">添加随笔 (独立目录: <span id="currentPostIdDisplay">初始化中...</span>)</div>
+    <div class="panel-bar">
+      <span id="panelTitle">添加随笔 (独立目录: <span id="currentPostIdDisplay">初始化中...</span>)</span>
+      <span id="autoSaveStatus" style="font-weight:normal;color:#4778b0;font-size:12px;">自动保存: 每分钟草稿</span>
+    </div>
     <div class="form-group">
       <label class="form-label">标题</label>
       <input type="text" id="postTitle" placeholder="请输入文章标题..." />
@@ -167,13 +167,20 @@
         <select id="postCategory"></select>
       </div>
       <div style="padding-top:18px;">
-        <button class="btn" onclick="savePost('published')">发布</button>
+        <button class="btn" id="publishBtn" onclick="savePost('published')">发布</button>
         <button class="btn btn-secondary" onclick="savePost('draft')">存为草稿</button>
       </div>
     </div>
   </div>
 
   <div class="main" id="listView" style="display:none;">
+    <div class="publish-banner" id="publishBanner">
+      <div>
+        <strong>已发布公网地址:</strong>
+        <a id="publishedPublicUrlLink" href="#" target="_blank" style="color:#1f4e78;font-weight:bold;margin-left:6px;"></a>
+      </div>
+      <button type="button" class="btn btn-secondary" style="margin-right:0;padding:4px 10px;" onclick="copyPublishedUrl()">复制地址</button>
+    </div>
     <div class="panel-bar" id="listPanelTitle">文章列表</div>
     <table>
       <thead>
@@ -210,13 +217,52 @@
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
-  const MAX_IMAGE_BYTES = 20 * 1024 * 1024; // 单张图片上限 20MB
+  let isPublishedState = false;
+  let autoSaveTimer = null;
+  let saveQueue = Promise.resolve();
+  const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+  const AUTO_SAVE_INTERVAL_MS = 60 * 1000;
 
   const typeLabelMap = {
     essay: '随笔',
     article: '文章',
     diary: '日记'
   };
+
+  function getAdminHeaders(extra = {}) {
+    const token = sessionStorage.getItem('ADMIN_TOKEN') || '';
+    return token ? { ...extra, 'X-Admin-Token': token } : extra;
+  }
+
+  function setAutoSaveStatus(text) {
+    const el = document.getElementById('autoSaveStatus');
+    if (el) el.textContent = text;
+  }
+
+  function startAutoSaveLoop() {
+    stopAutoSaveLoop();
+    autoSaveTimer = setInterval(() => {
+      if (isPublishedState) return;
+      const editorVisible = document.getElementById('editorView').style.display !== 'none';
+      if (!editorVisible) return;
+      const title = document.getElementById('postTitle').value.trim();
+      const content_md = (vditor && vditor.vditor) ? vditor.getValue() : '';
+      if (!title && !content_md.trim()) return;
+      enqueueSave('draft', { silent: true });
+    }, AUTO_SAVE_INTERVAL_MS);
+  }
+
+  function stopAutoSaveLoop() {
+    if (autoSaveTimer) {
+      clearInterval(autoSaveTimer);
+      autoSaveTimer = null;
+    }
+  }
+
+  function enqueueSave(status, opts = {}) {
+    saveQueue = saveQueue.then(() => executeSave(status, opts)).catch(() => {});
+    return saveQueue;
+  }
 
   function toggleSplitDirection() {
     document.getElementById('vditor').classList.toggle('split-horizontal');
@@ -248,6 +294,7 @@
     initVditor();
     setupCodeBlockHelpers();
     await createNewPost();
+    startAutoSaveLoop();
     setTimeout(adjustVditorHeightByWindow, 100);
     window.addEventListener('resize', adjustVditorHeightByWindow);
   };
@@ -256,13 +303,9 @@
     const buf = await file.slice(0, 16).arrayBuffer();
     const b = new Uint8Array(buf);
     if (b.length < 4) return false;
-    // PNG: 89 50 4E 47
     if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return true;
-    // JPEG: FF D8 FF
     if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return true;
-    // GIF: GIF87a / GIF89a
     if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return true;
-    // WEBP: RIFF....WEBP
     if (
       b.length >= 12 &&
       b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
@@ -428,18 +471,23 @@
   }
 
   async function createNewPost() {
+    isPublishedState = false;
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
     if (vditor && vditor.vditor) vditor.setValue('');
+    setAutoSaveStatus('自动保存: 每分钟草稿');
     updatePanelHeader();
-    const res = await fetch('/api/admin/posts/init', { method: 'POST' });
+    const res = await fetch('/api/admin/posts/init', {
+      method: 'POST',
+      headers: getAdminHeaders()
+    });
     const data = await res.json();
     currentPostId = data.id;
     updatePanelHeader();
+    startAutoSaveLoop();
   }
 
-  // 直接剥离 EXIF 并保持原宽高与最高画质导出 WebP
   function stripExifKeepQuality(file) {
     return new Promise((resolve) => {
       const objectUrl = URL.createObjectURL(file);
@@ -473,7 +521,7 @@
   async function uploadToR2Direct(blob, ext = 'webp', contentType = 'image/webp') {
     const res = await fetch('/api/admin/upload-url', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ post_id: currentPostId, ext, contentType })
     });
     if (!res.ok) {
@@ -487,7 +535,7 @@
     }
     const putRes = await fetch(uploadUrl, {
       method: 'PUT',
-      headers: { 'Content-Type': contentType },
+      headers: getAdminHeaders({ 'Content-Type': contentType }),
       body: blob
     });
     if (!putRes.ok) {
@@ -498,19 +546,94 @@
     return publicUrl;
   }
 
-  async function savePost(status) {
-    const title = document.getElementById('postTitle').value.trim();
+  async function executeSave(status, opts = {}) {
+    const silent = !!opts.silent;
+    const rawTitle = document.getElementById('postTitle').value.trim();
     const content_md = vditor.getValue();
-    const category_id = document.getElementById('postCategory').value;
-    if (!title) return alert('请填写标题');
-    const res = await fetch('/api/admin/posts/save', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: currentPostId, title, content_md, category_id, post_type: currentPostType, status })
-    });
-    if (res.ok) {
-      alert(status === 'published' ? '已发布' : '已存草稿');
-      loadCategories();
+    const category_id = document.getElementById('postCategory').value || 1;
+    const title = rawTitle || (status === 'draft' ? '无标题草稿' : '');
+
+    if (status === 'published' && !rawTitle) {
+      if (!silent) alert('请填写标题');
+      return null;
+    }
+
+    if (status === 'published') {
+      stopAutoSaveLoop();
+      isPublishedState = true;
+    }
+
+    try {
+      const res = await fetch('/api/admin/posts/save', {
+        method: 'POST',
+        headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          id: currentPostId,
+          title,
+          content_md,
+          category_id,
+          post_type: currentPostType,
+          status
+        })
+      });
+      if (!res.ok) {
+        if (status === 'published') {
+          isPublishedState = false;
+          startAutoSaveLoop();
+        }
+        if (!silent) alert(`保存失败 (状态码: ${res.status})`);
+        return null;
+      }
+      const data = await res.json();
+      const savedId = data.id || currentPostId;
+      currentPostId = savedId;
+      updatePanelHeader();
+
+      if (status === 'draft') {
+        const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+        setAutoSaveStatus(`自动保存: 已于 ${nowStr} 保存草稿`);
+        return data;
+      }
+
+      setAutoSaveStatus('自动保存: 已发布并清理草稿状态');
+      const publicUrl = `${window.location.origin}/post/${savedId}`;
+      showPublishedBanner(publicUrl);
+      await loadCategories();
+      switchListTab('published');
+      await loadPostList('published');
+      alert(`已发布\n公网访问地址: ${publicUrl}`);
+      return data;
+    } catch (_err) {
+      if (status === 'published') {
+        isPublishedState = false;
+        startAutoSaveLoop();
+      }
+      if (!silent) setAutoSaveStatus('自动保存: 网络异常, 稍后重试');
+      return null;
+    }
+  }
+
+  function savePost(status) {
+    return enqueueSave(status, { silent: false });
+  }
+
+  function showPublishedBanner(publicUrl) {
+    const banner = document.getElementById('publishBanner');
+    const link = document.getElementById('publishedPublicUrlLink');
+    if (!banner || !link) return;
+    link.href = publicUrl;
+    link.textContent = publicUrl;
+    banner.style.display = 'flex';
+  }
+
+  function copyPublishedUrl() {
+    const link = document.getElementById('publishedPublicUrlLink');
+    const url = link ? link.href : '';
+    if (!url) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => alert('已复制公网地址')).catch(() => prompt('请复制公网地址:', url));
+    } else {
+      prompt('请复制公网地址:', url);
     }
   }
 
@@ -532,10 +655,19 @@
     if (!name) return;
     await fetch('/api/admin/categories', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ name })
     });
     loadCategories();
+  }
+
+  function switchListTab(status) {
+    document.querySelectorAll('.tab').forEach(t => {
+      t.classList.remove('active');
+      if (status === 'published' && t.textContent.trim() === '已发布') t.classList.add('active');
+      if (status === 'draft' && t.textContent.trim() === '草稿箱') t.classList.add('active');
+      if (status === 'trash' && t.textContent.trim() === '回收站') t.classList.add('active');
+    });
   }
 
   function switchView(view, param, el) {
@@ -558,7 +690,9 @@
   async function loadPostList(status) {
     document.getElementById('editorView').style.display = 'none';
     document.getElementById('listView').style.display = 'block';
-    const res = await fetch(`/api/admin/posts?status=${status}`);
+    const res = await fetch(`/api/admin/posts?status=${status}`, {
+      headers: getAdminHeaders()
+    });
     const { posts } = await res.json();
     document.getElementById('postTableBody').innerHTML = (posts || []).map(p => `
       <tr>
@@ -576,10 +710,13 @@
   }
 
   async function editPost(id) {
-    const res = await fetch(`/api/admin/posts/${id}`);
+    const res = await fetch(`/api/admin/posts/${id}`, {
+      headers: getAdminHeaders()
+    });
     const { post } = await res.json();
     currentPostId = post.id;
     currentPostType = post.post_type || 'essay';
+    isPublishedState = post.status === 'published';
     updatePanelHeader();
     document.getElementById('postTitle').value = post.title;
     document.getElementById('postCategory').value = post.category_id;
@@ -587,11 +724,15 @@
     document.getElementById('editorView').style.display = 'block';
     document.getElementById('listView').style.display = 'none';
     adjustVditorHeightByWindow();
+    if (!isPublishedState) startAutoSaveLoop();
   }
 
   async function deletePost(id, hard) {
     if (!confirm(hard ? '彻底删除将同步清理 R2 中该文档截图, 确认?' : '移入回收站?')) return;
-    await fetch(`/api/admin/posts/${id}?hard=${hard}`, { method: 'DELETE' });
+    await fetch(`/api/admin/posts/${id}?hard=${hard}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders()
+    });
     loadPostList(hard ? 'trash' : 'published');
   }
 
