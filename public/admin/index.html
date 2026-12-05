@@ -31,14 +31,10 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 确保编辑器及工具栏、分栏区域始终完整显示，并保留分隔线 */
-    #vditor { display: block !important; min-height: 520px; visibility: visible !important; }
-    .vditor-toolbar { display: flex !important; visibility: visible !important; }
-    .vditor-content { display: flex !important; visibility: visible !important; }
-    .vditor-sv .vditor-sv__edit { border-right: 3px solid #5c8ec6 !important; }
-    .vditor-sv .vditor-sv__preview { border-left: 3px solid #5c8ec6 !important; }
+    /* 分割线：默认竖着，切换横着分栏时变为横着 */
+    .vditor-sv .vditor-sv__edit { border-right: 2px solid #5c8ec6 !important; }
+    .vditor-sv .vditor-sv__preview { border-left: 2px solid #5c8ec6 !important; }
 
-    /* 横着分栏(上下分栏)切换样式及横向分割线 */
     #vditor.split-horizontal .vditor-content {
       flex-direction: column !important;
       height: 680px !important;
@@ -47,16 +43,16 @@
       width: 100% !important;
       height: 50% !important;
       border-right: none !important;
-      border-bottom: 4px solid #5c8ec6 !important;
+      border-bottom: 3px solid #5c8ec6 !important;
     }
     #vditor.split-horizontal .vditor-sv__preview {
       width: 100% !important;
       height: 50% !important;
       border-left: none !important;
-      border-top: 4px solid #5c8ec6 !important;
+      border-top: 3px solid #5c8ec6 !important;
     }
 
-    /* 加深代码块底色与边框，清晰区分代码块开始与结尾 */
+    /* 加深代码块底色与边框，清晰区分开始与结尾 */
     .vditor-sv .vditor-sv__marker--pre,
     .vditor-sv pre.vditor-sv__pre,
     .vditor-ir pre.vditor-ir__marker--pre,
@@ -217,7 +213,9 @@
 
   function updatePanelHeader() {
     const label = typeLabelMap[currentPostType] || '随笔';
-    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...'; document.getElementById('panelTitle').innerHTML = `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
+    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...';
+    document.getElementById('panelTitle').innerHTML =
+      `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
   }
 
   window.onload = async () => {
@@ -239,36 +237,43 @@
             const cleanBlob = await openMaskEditor(file);
             if (!cleanBlob) continue;
             const url = await uploadToR2Direct(cleanBlob);
-            if (url) vditor.insertValue(`\n![截图](${url})\n`); } return null; } } }); }  function setupCodeBlockHelpers() { const picker = document.getElementById('langPicker'); const editorRoot = document.getElementById('vditor');  function getCaretPos() { const sel = window.getSelection(); if (!sel \vert{}\vert{} !sel.rangeCount) return { x: 220, y: 260 }; const rect = sel.getRangeAt(0).getBoundingClientRect(); return { x: rect.left \vert{}\vert{} 220, y: (rect.bottom \vert{}\vert{} 260) + 6 }; }  function showLangPicker() { const pos = getCaretPos(); picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
+            if (url) vditor.insertValue(`\n![截图](${url})\n`);
+          }
+          return null;
+        }
+      }
+    });
+  }
+
+  function setupCodeBlockHelpers() {
+    const picker = document.getElementById('langPicker');
+    const editorRoot = document.getElementById('vditor');
+
+    function getCaretPos() {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return { x: 220, y: 260 };
+      const rect = sel.getRangeAt(0).getBoundingClientRect();
+      return {
+        x: rect.left || 220,
+        y: (rect.bottom || 260) + 6
+      };
+    }
+
+    function showLangPicker() {
+      const pos = getCaretPos();
+      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
       picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
       picker.style.display = 'flex';
     }
 
-    // 规范化为单个完整代码块，不拆分成两个代码块
+    // 仅替换首行 ``` 为 ```<lang>，不额外添加闭合行，防止裂成两个代码块
     window.applyFenceLang = function(lang) {
       picker.style.display = 'none';
       const raw = vditor.getValue();
       const lines = raw.split('\n');
       const idx = lines.findIndex((l) => l.trim() === '```');
-
       if (idx !== -1) {
-        lines[idx] = `\`\`\`${lang}`;
-        // 清理紧跟下方重复出现的孤立 ``` 行，只保留唯一闭合 ```
-        let closingCount = 0;
-        const normalizedLines = [];
-        for (let i = 0; i < lines.length; i++) {
-          if (i > idx && lines[i].trim() === '```') {
-            closingCount += 1;
-            if (closingCount > 1) continue;
-          }
-          normalizedLines.push(lines[i]);
-        }
-        if (closingCount === 0) {
-          normalizedLines.push('', '```');
-        }
-        vditor.setValue(normalizedLines.join('\n'));
-      } else {
-        vditor.insertValue(`\`\`\`${lang}\n\n\`\`\``);
+        lines[idx] = `\`\`\`${lang}`; vditor.setValue(lines.join('\n')); } else { vditor.insertValue(`\`\`\`${lang}\n\n\`\`\``);
       }
       vditor.focus();
     };
