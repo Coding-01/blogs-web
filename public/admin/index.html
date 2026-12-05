@@ -2,20 +2,20 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>博客后台 - xiaowan.uk</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
-  <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
+  <title>控制台 - xiaowan.uk</title>
+  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css)" />
+  <script src="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js)"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
-    body { background: #fff; color: #333; }
-    .header { height: 50px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8dfea; }
-    .logo { font-size: 20px; font-weight: bold; color: #2b6695; }
+    body { background: #fff; color: #222; }
+    .header { height: 50px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8dfea; background: #f8fafc; }
+    .logo { font-size: 18px; font-weight: bold; color: #1f4e78; letter-spacing: 0.5px; }
     .top-tabs { display: flex; background: #e5eef7; padding: 6px 20px 0 180px; border-bottom: 2px solid #5c8ec6; gap: 4px; }
     .tab { padding: 6px 14px; background: #d4e3f3; border: 1px solid #b5cce4; border-bottom: none; border-radius: 3px 3px 0 0; cursor: pointer; color: #2b547e; }
     .tab.active { background: #5c8ec6; color: #fff; font-weight: bold; }
     .container { display: flex; min-height: calc(100vh - 85px); }
     .sidebar { width: 170px; background: #f4f7fb; border-right: 1px solid #d8dfea; padding: 10px 0; flex-shrink: 0; }
-    .side-title { background: #6d96c7; color: #fff; padding: 5px 12px; font-weight: bold; margin-bottom: 6px; }
+    .side-title { background: #5c8ec6; color: #fff; padding: 5px 12px; font-weight: bold; margin-bottom: 6px; }
     .side-item { padding: 6px 16px; cursor: pointer; color: #2b547e; display: block; text-decoration: none; }
     .side-item:hover { background: #e5eef7; text-decoration: underline; }
     .main { flex: 1; padding: 15px 20px; }
@@ -30,6 +30,31 @@
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
+
+    /* 代码块语言快捷选择栏 */
+    .lang-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 10px; background: #eef3f8; border: 1px solid #c8d9ec; border-bottom: none; }
+    .lang-bar.highlight { background: #fff3cd; border-color: #e0a800; }
+    .lang-chip { padding: 3px 9px; background: #fff; border: 1px solid #9fb8d4; border-radius: 2px; cursor: pointer; font-family: monospace; font-size: 12px; color: #1f4e78; }
+    .lang-chip:hover { background: #1f4e78; color: #fff; }
+
+    /* 加深代码块起止辨识度 (编辑器与预览区) */
+    .vditor-sv .vditor-sv__marker--pre,
+    .vditor-sv .vditor-sv__marker { color: #d97706 !important; font-weight: bold; }
+    .vditor-reset pre,
+    .vditor-sv pre {
+      background: #1e242b !important;
+      color: #e6edf3 !important;
+      border-left: 4px solid #3b82f6 !important;
+      border-top: 2px solid #0f172a !important;
+      border-bottom: 2px solid #0f172a !important;
+      padding: 10px 12px !important;
+      border-radius: 3px !important;
+    }
+    .vditor-reset code,
+    .vditor-sv code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace !important;
+    }
+
     #maskModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
     .modal-box { background: #fff; padding: 15px; border-radius: 4px; max-width: 90vw; max-height: 90vh; display: flex; flex-direction: column; gap: 10px; }
     #maskCanvas { border: 2px solid #5c8ec6; cursor: crosshair; max-width: 80vw; max-height: 70vh; }
@@ -38,8 +63,8 @@
 <body>
 
 <div class="header">
-  <div class="logo">博客园风格后台 · xiaowan.uk</div>
-  <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看博客前台 ↗</a></div>
+  <div class="logo">内容管理 · xiaowan.uk</div>
+  <div><a href="/" target="_blank" style="color:#1f4e78;text-decoration:none;">查看前台 ↗</a></div>
 </div>
 
 <div class="top-tabs">
@@ -53,7 +78,7 @@
 
 <div class="container">
   <div class="sidebar">
-    <div class="side-title">博客后台</div>
+    <div class="side-title">创作管理</div>
     <a class="side-item" onclick="createNewPost()">+ 新建随笔 (.md)</a>
     <a class="side-item" onclick="importMdFile()">导入本地 .md</a>
     <a class="side-item" onclick="exportCurrentMd()">导出当前 .md</a>
@@ -72,7 +97,17 @@
       <input type="text" id="postTitle" placeholder="请输入文章标题..." />
     </div>
     <div class="form-group">
-      <label class="form-label">内容 (支持粘贴截图 -> 弹出本地打码涂抹 -> 剥离EXIF并存至当前文档专属目录)</label>
+      <label class="form-label">内容 (粘贴命令原样保留 ~ 等符号; 粘贴截图弹出本地涂抹脱敏)</label>
+      <div class="lang-bar" id="langBar">
+        <span>插入代码块:</span>
+        <span class="lang-chip" onclick="insertCodeFence('shell')">shell/sh</span>
+        <span class="lang-chip" onclick="insertCodeFence('python')">python</span>
+        <span class="lang-chip" onclick="insertCodeFence('c')">c</span>
+        <span class="lang-chip" onclick="insertCodeFence('bash')">bash</span>
+        <span class="lang-chip" onclick="insertCodeFence('sql')">sql</span>
+        <span class="lang-chip" onclick="insertCodeFence('json')">json</span>
+        <span class="lang-chip" onclick="insertCodeFence('text')">其他/纯文本</span>
+      </div>
       <div id="vditor"></div>
     </div>
     <div class="form-group" style="display:flex; gap:15px; align-items:center;">
@@ -120,13 +155,14 @@
     await loadCategories();
     initVditor();
     await createNewPost();
+    bindEditorEnhancements();
   };
 
   function initVditor() {
     vditor = new Vditor('vditor', {
       height: 520,
       mode: 'sv',
-      placeholder: '在此使用 Markdown 编写内容...',
+      placeholder: '输入 ``` 可选语言, 或直接粘贴命令与截图...',
       cache: { enable: false },
       upload: {
         handler: async (files) => {
@@ -140,6 +176,48 @@
         }
       }
     });
+  }
+
+  // 插入指定语言代码块并将光标定位到内部空行
+  function insertCodeFence(lang) {
+    const block = `\n\`\`\`${lang}\n\n\`\`\`\n`;
+    vditor.insertValue(block);
+    const langBar = document.getElementById('langBar');
+    langBar.classList.remove('highlight');
+  }
+
+  // 监听输入 ``` 提示选语言 + 粘贴纯文本防转义/防吞尾行
+  function bindEditorEnhancements() {
+    const editorEl = document.querySelector('#vditor .vditor-sv');
+    if (!editorEl) return;
+
+    editorEl.addEventListener('keyup', (e) => {
+      if (e.key === '`' || e.key === 'Enter') {
+        const val = vditor.getValue();
+        const lines = val.split('\n');
+        const lastLine = lines[lines.length - 1] || lines[lines.length - 2] || '';
+        const langBar = document.getElementById('langBar');
+        if (lastLine.trim() === '```') {
+          langBar.classList.add('highlight');
+        } else {
+          langBar.classList.remove('highlight');
+        }
+      }
+    });
+
+    // 捕获阶段拦截粘贴: 若没有图片文件, 则原样插入纯文本, 避免 ~ 被转义成 \~ 或闭合 ``` 被顶走
+    editorEl.addEventListener('paste', (e) => {
+      const items = e.clipboardData && e.clipboardData.items ? [...e.clipboardData.items] : [];
+      const hasImage = items.some((it) => it.type && it.type.startsWith('image/'));
+      if (hasImage) return;
+
+      const plainText = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+      if (plainText) {
+        e.preventDefault();
+        e.stopPropagation();
+        vditor.insertValue(plainText);
+      }
+    }, true);
   }
 
   async function createNewPost() {

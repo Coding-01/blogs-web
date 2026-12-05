@@ -4,31 +4,41 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>xiaowan.uk</title>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/marked/marked.min.js](https://cdn.jsdelivr.net/npm/marked/marked.min.js)"></script>
   <style>
     body { max-width: 960px; margin: 0 auto; padding: 20px; font-family: -apple-system, sans-serif; color: #222; line-height: 1.7; background: #fafafa; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #2b6695; padding-bottom: 12px; margin-bottom: 20px; }
-    header h1 { margin: 0; font-size: 24px; color: #2b6695; cursor: pointer; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #1f4e78; padding-bottom: 12px; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 24px; color: #1f4e78; cursor: pointer; }
     .layout { display: flex; gap: 25px; }
     .content { flex: 1; background: #fff; padding: 20px; border: 1px solid #e5e5e5; }
     .aside { width: 240px; flex-shrink: 0; }
     .box { background: #fff; border: 1px solid #e5e5e5; padding: 15px; margin-bottom: 15px; }
-    .box h3 { margin: 0 0 10px 0; font-size: 15px; border-bottom: 1px solid #eee; padding-bottom: 6px; color: #2b6695; }
+    .box h3 { margin: 0 0 10px 0; font-size: 15px; border-bottom: 1px solid #eee; padding-bottom: 6px; color: #1f4e78; }
     .post-item { border-bottom: 1px dashed #ddd; padding: 15px 0; }
-    .post-title { font-size: 18px; font-weight: bold; color: #2b6695; cursor: pointer; }
+    .post-title { font-size: 18px; font-weight: bold; color: #1f4e78; cursor: pointer; }
     .post-title:hover { text-decoration: underline; }
     .post-meta { font-size: 12px; color: #888; margin: 5px 0; }
     .md-body img { max-width: 100%; border: 1px solid #ddd; }
-    .md-body pre { background: #f4f4f4; padding: 12px; overflow-x: auto; border-radius: 4px; }
+    .md-body pre {
+      background: #1e242b;
+      color: #e6edf3;
+      border-left: 4px solid #3b82f6;
+      border-top: 2px solid #0f172a;
+      border-bottom: 2px solid #0f172a;
+      padding: 12px 14px;
+      overflow-x: auto;
+      border-radius: 3px;
+    }
+    .md-body code { font-family: "JetBrains Mono", "Fira Code", Consolas, monospace; }
     input[type="email"] { width: 100%; padding: 6px; box-sizing: border-box; margin-bottom: 8px; border: 1px solid #ccc; }
-    button { width: 100%; padding: 7px; background: #2b6695; color: #fff; border: none; cursor: pointer; }
+    button { width: 100%; padding: 7px; background: #1f4e78; color: #fff; border: none; cursor: pointer; }
   </style>
 </head>
 <body>
 
 <header>
   <h1 onclick="loadList(0)">xiaowan.uk</h1>
-  <a href="/admin/" style="font-size:13px; color:#666; text-decoration:none;">管理后台</a>
+  <a href="/admin/" style="font-size:13px; color:#666; text-decoration:none;">控制台</a>
 </header>
 
 <div class="layout">
@@ -57,11 +67,7 @@
     const { categories } = await res.json();
     document.getElementById('catBox').innerHTML =
       `<div style="cursor:pointer;margin-bottom:5px;" onclick="loadList(0)">全部</div>` +
-      (categories || []).map(c => `<div style="cursor:pointer;margin-bottom:5px;color:#2b6695;" onclick="loadList(${c.id})">${c.name} (${c.count})</div>`).join('');
-  }
-
-  async function loadList(catId) {
-    const res = await fetch(`/api/public/posts?cat=${catId}`);
+      (categories || []).map(c => `<div style="cursor:pointer;margin-bottom:5px;color:#1f4e78;" onclick="loadList(${c.id})">${c.name} (${c.count})</div>`).join(''); }  async function loadList(catId) { const res = await fetch(`/api/public/posts?cat=${catId}`);
     const { posts } = await res.json();
     document.getElementById('mainArea').innerHTML = (posts && posts.length) ? posts.map(p => `
       <div class="post-item">
@@ -76,7 +82,7 @@
     const res = await fetch(`/api/public/posts/${id}`);
     const { post } = await res.json();
     document.getElementById('mainArea').innerHTML = `
-      <div style="margin-bottom:15px;"><a href="javascript:loadList(0)" style="color:#2b6695;">← 返回</a></div>
+      <div style="margin-bottom:15px;"><a href="javascript:loadList(0)" style="color:#1f4e78;">← 返回</a></div>
       <h2 style="margin-top:0;">${post.title}</h2>
       <div class="post-meta">发布时间: ${post.created_at}</div>
       <hr style="border:none;border-top:1px solid #eee;margin:15px 0;" />
