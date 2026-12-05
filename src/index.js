@@ -105,29 +105,77 @@ function isAdminAuthorized(request, env) {
   return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
 }
 
-// 预留发信接口: 后续在 Cloudflare 环境变量里填好 MAIL_API_KEY / MAIL_FROM / NOTIFY_EMAIL 即可自动发信
+// 邮件通知接口: 配置 MAIL_API_KEY、MAIL_FROM、NOTIFY_EMAIL (可选 MAIL_API_URL) 后自动发信
 async function sendNotificationEmail(env, { subject, text }) {
-  const apiKey = env.MAIL_API_KEY || '';
-  const fromAddr = env.MAIL_FROM || '';
-  const toAddr = env.NOTIFY_EMAIL || '';
-  if (!apiKey || !fromAddr || !toAddr) {
-    return { queued: false, reason: 'MAIL_API_KEY / MAIL_FROM / NOTIFY_EMAIL 未配置' };
+  const apiKey = String(env.MAIL_API_KEY || '').trim();
+  const fromAddr = String(env.MAIL_FROM || '').trim();
+  const toAddr = String(env.NOTIFY_EMAIL || '').trim();
+  const missing = [];
+  if (!apiKey) missing.push('MAIL_API_KEY');
+  if (!fromAddr) missing.push('MAIL_FROM');
+  if (!toAddr) missing.push('NOTIFY_EMAIL');
+
+  if (missing.length > 0) {
+    return { queued: false, reason: `缺少环境变量: ${missing.join(', ')}` };
   }
-  const endpoint = env.MAIL_API_URL || 'https://api.resend.com/emails';
-  const resp = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: fromAddr,
-      to: [toAddr],
-      subject,
-      text,
-    }),
-  });
-  return { queued: resp.ok, status: resp.status };
+
+  const endpoint = String(env.MAIL_API_URL || 'https://api.resend.com/emails').trim();
+  const toList = toAddr.split(',').map((s) => s.trim()).filter(Boolean);
+
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: fromAddr,
+        to: toList,
+        subject,
+        text,
+      }),
+    });
+    const rawBody = await resp.text().catch(() => '');
+    let parsedBody = rawBody;
+    try {
+      parsedBody = JSON.parse(rawBody);
+    } catch (_e) {
+      // 非 JSON 响应保留文本
+    }
+    return {
+      queued: resp.ok,
+      status: resp.status,
+      providerResponse: parsedBody,
+    };
+  } catch (err) {
+    return {
+      queued: false,
+      status: 500,
+      reason: err && err.message ? err.message : '发信请求异常',
+    };
+  }
+}
+
+async function ensureSubscribersTableSafe(env) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS subscribers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        author_id INTEGER DEFAULT 1,
+        email TEXT NOT NULL UNIQUE,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )`
+    ).run();
+  } catch (_e) {
+    // 忽略并发建表
+  }
+  try {
+    await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP`).run();
+  } catch (_e) {
+    // 列已存在时忽略
+  }
 }
 
 async function ensureCommentsTableSafe(env) {
@@ -320,19 +368,55 @@ async function handleApi(request, env, reqUrl) {
   }
 
   if (method === 'POST' && path === '/api/public/subscribe') {
+    await ensureSubscribersTableSafe(env);
     const { email, author_id = 1 } = await request.json();
-    const cleanEmail = String(email || '').trim();
+    const cleanEmail = String(email || '').trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
       return jsonResponse({ error: '邮箱格式无效' }, 400);
     }
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO subscribers (author_id, email) VALUES (?, ?)`
-    ).bind(author_id, cleanEmail).run();
+    try {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO subscribers (author_id, email) VALUES (?, ?)`
+      ).bind(author_id, cleanEmail).run();
+    } catch (_err) {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO subscribers (email) VALUES (?)`
+      ).bind(cleanEmail).run();
+    }
     const mailResult = await sendNotificationEmail(env, {
       subject: `[xiaowan.uk] 新邮箱订阅: ${cleanEmail}`,
       text: `收到新的订阅邮箱: ${cleanEmail}`,
     });
     return jsonResponse({ success: true, message: '已记录订阅', mail: mailResult });
+  }
+
+  if (method === 'GET' && path === '/api/admin/subscribers') {
+    await ensureSubscribersTableSafe(env);
+    let rows = [];
+    try {
+      const { results } = await env.DB.prepare(
+        `SELECT id, email, COALESCE(created_at, '') AS created_at FROM subscribers ORDER BY id DESC LIMIT 500`
+      ).all();
+      rows = results || [];
+    } catch (_err) {
+      const { results } = await env.DB.prepare(
+        `SELECT rowid AS id, email, '' AS created_at FROM subscribers ORDER BY rowid DESC LIMIT 500`
+      ).all();
+      rows = results || [];
+    }
+    return jsonResponse({ total: rows.length, subscribers: rows });
+  }
+
+  const adminSubDelMatch = path.match(/^\/api\/admin\/subscribers\/(\d+)$/);
+  if (method === 'DELETE' && adminSubDelMatch) {
+    await ensureSubscribersTableSafe(env);
+    const subId = adminSubDelMatch[1];
+    try {
+      await env.DB.prepare(`DELETE FROM subscribers WHERE id = ?`).bind(subId).run();
+    } catch (_err) {
+      await env.DB.prepare(`DELETE FROM subscribers WHERE rowid = ?`).bind(subId).run();
+    }
+    return jsonResponse({ success: true });
   }
 
   const postCommentsMatch = path.match(/^\/api\/public\/posts\/(\d+)\/comments$/);
