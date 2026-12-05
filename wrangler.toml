@@ -9,7 +9,7 @@ binding = "ASSETS"
 [[d1_databases]]
 binding = "DB"
 database_name = "blog-db"
-database_id = "44f2c66f6cd86f4ae6bd018403c2bf9e"
+database_id = "5c8da211-3b3d-4c2c-a536-557dff5085dc
 
 [[r2_buckets]]
 binding = "BUCKET"
