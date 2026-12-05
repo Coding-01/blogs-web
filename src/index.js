@@ -73,6 +73,49 @@ function jsonResponse(data, status = 200, extraHeaders = {}) {
   });
 }
 
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderSimpleMarkdown(md) {
+  let html = escapeHtml(md || '');
+  html = html.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_m, lang, code) => {
+    const cls = lang ? ` class="language-${lang}"` : '';
+    return `<pre><code${cls}>${code.trimEnd()}</code></pre>`;
+  });
+  html = html.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_m, alt, url) => {
+    return `<img src="${url}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:12px 0;" />`;
+  });
+  html = html.replace(/^### (.*)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.*)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.*)$/gm, '<h1>$1</h1>');
+  html = html.replace(/\n{2,}/g, '</p><p>');
+  return `<p>${html}</p>`;
+}
+
+async function cleanupUnusedPostMedia(env, userId, postId, contentMd) {
+  if (!postId) return;
+  const mdText = contentMd || '';
+  const { results } = await env.DB.prepare(
+    `SELECT id, r2_key, public_url FROM post_media WHERE post_id = ? AND user_id = ?`
+  ).bind(postId, userId).all();
+
+  for (const item of results || []) {
+    const usedByUrl = item.public_url && mdText.includes(item.public_url);
+    const usedByKey = item.r2_key && mdText.includes(item.r2_key);
+    if (!usedByUrl && !usedByKey) {
+      if (env.BUCKET && item.r2_key) {
+        await env.BUCKET.delete(item.r2_key);
+      }
+      await env.DB.prepare(`DELETE FROM post_media WHERE id = ? AND user_id = ?`).bind(item.id, userId).run();
+    }
+  }
+}
+
 async function handleApi(request, env, reqUrl) {
   const path = reqUrl.pathname;
   const method = request.method;
@@ -136,11 +179,13 @@ async function handleApi(request, env, reqUrl) {
         `UPDATE posts SET title = ?, content_md = ?, category_id = ?, post_type = ?, status = ?, updated_at = CURRENT_TIMESTAMP
          WHERE id = ? AND user_id = ?`
       ).bind(title, content_md, category_id || 1, post_type || 'essay', status || 'published', id, userId).run();
+      await cleanupUnusedPostMedia(env, userId, id, content_md);
       return jsonResponse({ success: true, id });
     }
     const row = await env.DB.prepare(
       `INSERT INTO posts (user_id, title, content_md, category_id, post_type, status) VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
     ).bind(userId, title, content_md, category_id || 1, post_type || 'essay', status || 'published').first();
+    await cleanupUnusedPostMedia(env, userId, row.id, content_md);
     return jsonResponse({ success: true, id: row.id });
   }
 
@@ -243,6 +288,45 @@ async function handleApi(request, env, reqUrl) {
   return jsonResponse({ error: 'Not Found' }, 404);
 }
 
+async function renderPublicPostPage(env, postId) {
+  const post = await env.DB.prepare(
+    `SELECT id, title, content_md, created_at FROM posts WHERE id = ? AND status = 'published'`
+  ).bind(postId).first();
+
+  if (!post) {
+    return new Response('<h1>404 Not Found</h1>', {
+      status: 404,
+      headers: { 'Content-Type': 'text/html; charset=utf-8' },
+    });
+  }
+
+  const bodyHtml = renderSimpleMarkdown(post.content_md);
+  const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>${escapeHtml(post.title)} - XIAOWAN.UK</title>
+  <style>
+    body { max-width: 820px; margin: 40px auto; padding: 0 20px; font-family: "Microsoft YaHei", sans-serif; line-height: 1.75; color: #222; }
+    h1 { margin-bottom: 8px; }
+    .meta { color: #666; font-size: 13px; margin-bottom: 24px; }
+    pre { background: #161b22; color: #e6edf3; padding: 12px; border-radius: 4px; overflow-x: auto; }
+    code { font-family: monospace; }
+  </style>
+</head>
+<body>
+  <h1>${escapeHtml(post.title)}</h1>
+  <div class="meta">发布时间: ${escapeHtml(post.created_at)}</div>
+  <div class="content">${bodyHtml}</div>
+</body>
+</html>`;
+
+  return new Response(html, {
+    status: 200,
+    headers: { 'Content-Type': 'text/html; charset=utf-8' },
+  });
+}
+
 export default {
   async fetch(request, env) {
     const reqUrl = new URL(request.url);
@@ -252,6 +336,10 @@ export default {
       } catch (err) {
         return jsonResponse({ error: err.message || 'Server Error' }, 500);
       }
+    }
+    const postPageMatch = reqUrl.pathname.match(/^\/post\/(\d+)$/);
+    if (request.method === 'GET' && postPageMatch) {
+      return renderPublicPostPage(env, postPageMatch[1]);
     }
     return env.ASSETS.fetch(request);
   },
