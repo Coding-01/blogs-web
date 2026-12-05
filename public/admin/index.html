@@ -42,112 +42,197 @@
     .title-link:hover { text-decoration: underline; }
     .publish-banner { background: #eef6ff; border: 1px solid #5c8ec6; padding: 10px 12px; margin-bottom: 12px; border-radius: 3px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 
-    .md-quick-toolbar {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 10px;
-      background: #f4f7fb;
-      border: 1px solid #b5cce4;
-      border-bottom: none;
-      border-radius: 3px 3px 0 0;
-      flex-wrap: wrap;
-    }
-    .md-tool-btn {
-      padding: 3px 9px;
-      background: #fff;
-      color: #2b547e;
-      border: 1px solid #b5cce4;
-      border-radius: 2px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: bold;
-    }
-    .md-tool-btn:hover {
-      background: #e5eef7;
-    }
-
-    .editor-mode-bar {
+    /* 博客园样式：内容标题行与右侧“编辑器: Markdown / 自动备份” */
+    .content-header-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 6px 10px;
-      background: #2b2f33;
-      border: 1px solid #222528;
-      border-bottom: none;
-      color: #c8cfd8;
-      flex-wrap: wrap;
+      margin-bottom: 6px;
+      max-width: 1200px;
     }
-    .mode-switch-group {
+    .content-header-row .form-label {
+      margin-bottom: 0;
+    }
+    .cnblogs-meta-right {
       display: inline-flex;
-      gap: 6px;
-      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      position: relative;
     }
-    .mode-btn {
-      padding: 4px 12px;
-      background: #363b40;
-      color: #c8cfd8;
-      border: 1px solid #4c535b;
-      border-radius: 2px;
-      cursor: pointer;
+    .cnblogs-editor-select {
+      background: #e9eef3;
+      color: #444;
+      border: 1px solid #d5dde6;
+      border-radius: 3px;
+      padding: 3px 10px;
       font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+    .cnblogs-editor-select:hover {
+      background: #dfe6ee;
+    }
+    .cnblogs-editor-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: 54px;
+      margin-top: 3px;
+      background: #fff;
+      border: 1px solid #cfd8e3;
+      border-radius: 3px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      z-index: 200;
+      min-width: 128px;
+    }
+    .cnblogs-editor-dropdown.open {
+      display: block;
+    }
+    .cnblogs-dropdown-item {
+      padding: 6px 12px;
+      font-size: 12px;
+      color: #333;
+      cursor: pointer;
+    }
+    .cnblogs-dropdown-item:hover {
+      background: #f0f5fb;
+      color: #2b6695;
+    }
+    .cnblogs-auto-backup-link {
+      color: #2b6695;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .cnblogs-auto-backup-link:hover {
+      text-decoration: underline;
+    }
+
+    /* 博客园样式：编辑器外框、左侧编辑/预览页签、右侧12个图标工具栏 */
+    .cnblogs-editor-shell {
+      width: 100%;
+      max-width: 1200px;
+      border: 1px solid #d8dfea;
+      border-radius: 4px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .cnblogs-editor-shell.fullscreen {
+      position: fixed;
+      inset: 0;
+      max-width: none;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9000;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .cnblogs-editor-shell.fullscreen .editor-workspace {
+      flex: 1;
+      height: calc(100vh - 39px);
+    }
+    .cnblogs-editor-shell.fullscreen #sourceCodeBox,
+    .cnblogs-editor-shell.fullscreen #renderedViewBox {
+      height: 100% !important;
+    }
+    .cnblogs-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 38px;
+      padding: 0 12px 0 8px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e1e4e8;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .cnblogs-tabs-left {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      gap: 4px;
+    }
+    .cnblogs-tab-btn {
+      height: 100%;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: #666;
+      font-size: 13px;
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cnblogs-tab-btn:hover {
+      color: #222;
+    }
+    .cnblogs-tab-btn.active {
+      color: #2b6695;
       font-weight: bold;
     }
-    .mode-btn.active {
-      background: #5c8ec6;
-      border-color: #5c8ec6;
-      color: #fff;
+    .cnblogs-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 0;
+      height: 2px;
+      background: #2b6695;
+    }
+    .cnblogs-icons-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .cnblogs-icon-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: #555;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .cnblogs-icon-btn:hover {
+      background: #e9eef4;
+      color: #1f4e78;
+    }
+    .cnblogs-icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     .editor-workspace {
       display: flex;
-      gap: 12px;
       width: 100%;
       align-items: stretch;
     }
     .editor-primary-pane {
       flex: 1;
       min-width: 0;
-      max-width: 1200px;
-    }
-    .live-preview-pane {
-      display: none;
-      width: 45%;
-      min-width: 320px;
-      background: #2b2f33;
-      border: 1px solid #222528;
-      border-radius: 3px;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .live-preview-pane.open {
-      display: flex;
-    }
-    .live-preview-header {
-      padding: 6px 10px;
-      background: #22262a;
-      color: #d8dee9;
-      font-size: 12px;
-      font-weight: bold;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 1px solid #3c4248;
-    }
-    .live-preview-body {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px 20px;
-      background: #363b40;
+      width: 100%;
     }
 
     #sourceCodeBox {
       display: block;
       width: 100%;
       background: #363b40;
-      border: 1px solid #222528;
-      border-radius: 0 0 3px 3px;
       overflow: hidden;
     }
     .source-editor-wrap {
@@ -190,8 +275,6 @@
       display: none;
       width: 100%;
       background: #363b40;
-      border: 1px solid #222528;
-      border-radius: 0 0 3px 3px;
       overflow-y: auto;
       padding: 24px 32px;
     }
@@ -372,47 +455,103 @@
     </div>
     <div class="form-group">
       <label class="form-label">标题</label>
-      <input type="text" id="postTitle" placeholder="请输入文章标题..." />
+      <input type="text" id="postTitle" placeholder="请输入文章标题..." style="max-width:1200px;" />
     </div>
     <div class="form-group">
-      <label class="form-label">内容</label>
-      <div class="md-quick-toolbar">
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('# ')">H1</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('## ')">H2</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('### ')">H3</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('**加粗文本**')">加粗</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('`行内代码`')">行内代码</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('> 引用内容\n')">引用</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('- 列表项\n')">无序列表</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('1. 列表项\n')">有序列表</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('\n```shell\n\n```\n')">代码块</button>
-        <button type="button" class="md-tool-btn" onclick="insertMdSnippet('\n| 列1 | 列2 |\n| --- | --- |\n| 内容1 | 内容2 |\n')">表格</button>
-      </div>
-      <div class="editor-mode-bar">
-        <div class="mode-switch-group">
-          <button type="button" class="mode-btn active" id="btnModeSource" onclick="setEditorMode('source')">源码模式</button>
-          <button type="button" class="mode-btn" id="btnLivePreview" onclick="toggleLivePreview()">实时预览</button>
+      <div class="content-header-row">
+        <label class="form-label">内容</label>
+        <div class="cnblogs-meta-right">
+          <div class="cnblogs-editor-select" id="editorTypeBtn" onclick="toggleEditorTypeDropdown(event)">
+            <span id="editorTypeLabel">编辑器: Markdown</span>
+            <span style="font-size:10px;">▾</span>
+          </div>
+          <div class="cnblogs-editor-dropdown" id="editorTypeDropdown">
+            <div class="cnblogs-dropdown-item" onclick="selectEditorEngine('Markdown')">Markdown (当前)</div>
+            <div class="cnblogs-dropdown-item" onclick="selectEditorEngine('纯文本')">纯文本</div>
+          </div>
+          <a class="cnblogs-auto-backup-link" onclick="triggerManualBackup()">自动备份</a>
         </div>
       </div>
-      <div class="editor-workspace">
-        <div class="editor-primary-pane">
-          <div id="sourceCodeBox">
-            <div class="source-editor-wrap">
-              <div id="sourceLineNumbers">1</div>
-              <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)"></textarea>
+
+      <div class="cnblogs-editor-shell" id="cnblogsEditorShell">
+        <div class="cnblogs-toolbar">
+          <div class="cnblogs-tabs-left">
+            <button type="button" class="cnblogs-tab-btn active" id="tabEditBtn" onclick="setEditorMode('source')">编辑</button>
+            <button type="button" class="cnblogs-tab-btn" id="tabPreviewBtn" onclick="setEditorMode('preview')">预览</button>
+          </div>
+          <div class="cnblogs-icons-right">
+            <!-- 1. 加粗 B -->
+            <button type="button" class="cnblogs-icon-btn" title="加粗" onclick="wrapOrInsertMd('**', '**', '加粗文本')">
+              <span style="font-weight:bold;font-size:14px;font-family:Arial,sans-serif;">B</span>
+            </button>
+            <!-- 2. 链接 -->
+            <button type="button" class="cnblogs-icon-btn" title="链接" onclick="insertMdSnippet('[链接描述](https://)')">
+              <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+            <!-- 3. 代码块 </> -->
+            <button type="button" class="cnblogs-icon-btn" title="代码块" onclick="insertMdSnippet('\n```shell\n\n```\n')">
+              <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+            </button>
+            <!-- 4. 引用 "" -->
+            <button type="button" class="cnblogs-icon-btn" title="引用" onclick="insertMdSnippet('> 引用内容\n')">
+              <svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+            </button>
+            <!-- 5. 表格 -->
+            <button type="button" class="cnblogs-icon-btn" title="表格" onclick="insertMdSnippet('\n| 列1 | 列2 |\n| --- | --- |\n| 内容1 | 内容2 |\n')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="9" x2="12" y2="21"/></svg>
+            </button>
+            <!-- 6. 无序列表 -->
+            <button type="button" class="cnblogs-icon-btn" title="无序列表" onclick="insertMdSnippet('- 列表项\n')">
+              <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            </button>
+            <!-- 7. 有序列表 -->
+            <button type="button" class="cnblogs-icon-btn" title="有序列表" onclick="insertMdSnippet('1. 列表项\n')">
+              <svg viewBox="0 0 24 24"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+            </button>
+            <!-- 8. 缩进 -->
+            <button type="button" class="cnblogs-icon-btn" title="增加缩进" onclick="insertMdSnippet('  ')">
+              <svg viewBox="0 0 24 24"><polyline points="3 8 7 12 3 16"/><line x1="21" y1="12" x2="11" y2="12"/><line x1="21" y1="6" x2="11" y2="6"/><line x1="21" y1="18" x2="11" y2="18"/></svg>
+            </button>
+            <!-- 9. 任务列表复选框 -->
+            <button type="button" class="cnblogs-icon-btn" title="任务列表" onclick="insertMdSnippet('- [ ] 待办事项\n')">
+              <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </button>
+            <!-- 10. TeX 公式 -->
+            <button type="button" class="cnblogs-icon-btn" title="TeX 公式" onclick="insertMdSnippet('\n$$\nE = mc^2\n$$\n')" style="width:auto;padding:0 5px;">
+              <span style="font-family:Georgia,serif;font-size:12px;letter-spacing:-0.3px;">T<sub style="font-size:10px;">E</sub>X</span>
+            </button>
+            <!-- 11. 分栏/大纲 -->
+            <button type="button" class="cnblogs-icon-btn" title="插入二级标题" onclick="insertMdSnippet('\n## 标题\n')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="13" y1="8" x2="18" y2="8"/><line x1="13" y1="12" x2="18" y2="12"/></svg>
+            </button>
+            <!-- 12. 保存草稿 -->
+            <button type="button" class="cnblogs-icon-btn" title="保存当前内容 (Ctrl+S)" onclick="saveCurrentEditor()">
+              <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            </button>
+            <!-- 13. 全屏编辑 -->
+            <button type="button" class="cnblogs-icon-btn" title="全屏切换" onclick="toggleEditorFullscreen()">
+              <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <!-- 14. 插入图片 -->
+            <button type="button" class="cnblogs-icon-btn" title="选择或粘贴图片上传" onclick="triggerImageFilePicker()">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <input type="file" id="hiddenImageInput" accept="image/*" style="display:none;" onchange="handleImageFileSelected(event)" />
+
+        <div class="editor-workspace">
+          <div class="editor-primary-pane">
+            <div id="sourceCodeBox">
+              <div class="source-editor-wrap">
+                <div id="sourceLineNumbers">1</div>
+                <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)"></textarea>
+              </div>
             </div>
-          </div>
-          <div id="renderedViewBox">
-            <div class="typora-rendered-doc" id="renderedEditableDoc" oninput="handleRenderedEditableInput(event)" onblur="handleRenderedEditableBlur()"></div>
-          </div>
-        </div>
-        <div class="live-preview-pane" id="livePreviewPane">
-          <div class="live-preview-header">
-            <span>实时预览 (与客户端同步)</span>
-            <button type="button" class="mode-btn" style="padding:2px 8px;" onclick="closeLivePreviewToSource()">关闭</button>
-          </div>
-          <div class="live-preview-body">
-            <div class="typora-rendered-doc" id="livePreviewContent"></div>
+            <div id="renderedViewBox">
+              <div class="typora-rendered-doc" id="renderedPreviewDoc"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -488,8 +627,6 @@
 <script>
   let markdownSource = '';
   let editorMode = 'source';
-  let livePreviewEnabled = false;
-  let isSyncingFromRendered = false;
   let currentPostId = null;
   let currentPostDirKey = null;
   let currentPostType = 'essay';
@@ -512,6 +649,77 @@
     diary: '日记'
   };
 
+  function toggleEditorTypeDropdown(e) {
+    if (e) e.stopPropagation();
+    const dd = document.getElementById('editorTypeDropdown');
+    if (dd) dd.classList.toggle('open');
+  }
+
+  function selectEditorEngine(label) {
+    const lbl = document.getElementById('editorTypeLabel');
+    const dd = document.getElementById('editorTypeDropdown');
+    if (lbl) lbl.textContent = `编辑器: ${label}`;
+    if (dd) dd.classList.remove('open');
+    setEditorMode('source');
+  }
+
+  document.addEventListener('click', (e) => {
+    const dd = document.getElementById('editorTypeDropdown');
+    const btn = document.getElementById('editorTypeBtn');
+    if (dd && btn && !btn.contains(e.target) && !dd.contains(e.target)) {
+      dd.classList.remove('open');
+    }
+  });
+
+  function triggerManualBackup() {
+    enqueueSave('draft', { silent: false, stayInEditor: true, allowEmptyTitleForDraft: true });
+  }
+
+  function toggleEditorFullscreen() {
+    const shell = document.getElementById('cnblogsEditorShell');
+    if (!shell) return;
+    shell.classList.toggle('fullscreen');
+    adjustVditorHeightByWindow();
+  }
+
+  function triggerImageFilePicker() {
+    const input = document.getElementById('hiddenImageInput');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  async function handleImageFileSelected(e) {
+    const files = e.target && e.target.files ? [...e.target.files] : [];
+    for (const file of files) {
+      await processAndUploadImageFile(file);
+    }
+  }
+
+  async function processAndUploadImageFile(file) {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      alert(`已移除非图片上传, 仅允许图片文件: ${file ? file.name : '未知文件'}`);
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      alert(`图片超过 20MB 限制: ${file.name}`);
+      return;
+    }
+    const magicOk = await isValidImageHeader(file);
+    if (!magicOk) {
+      alert(`图片文件头检测未通过, 已拦截: ${file.name}`);
+      return;
+    }
+    const cleanBlob = await stripExifKeepQuality(file);
+    if (!cleanBlob) {
+      alert(`图片解码或安全重绘失败, 已拦截: ${file.name}`);
+      return;
+    }
+    const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
+    if (url) insertMdSnippet(`\n![截图](${url})\n`);
+  }
+
   function getEditorValue() {
     if (editorMode === 'source') {
       const ta = document.getElementById('sourceTextarea');
@@ -520,22 +728,19 @@
     return markdownSource;
   }
 
-  function setEditorValue(val, opts = {}) {
+  function setEditorValue(val) {
     markdownSource = String(val || '');
     const ta = document.getElementById('sourceTextarea');
     if (ta && ta.value !== markdownSource) {
       ta.value = markdownSource;
     }
     updateSourceLineNumbers();
-    if (!opts.skipRenderedRebuild) {
-      renderEditableNonSourceBlocks();
-    }
-    renderLivePreview();
+    renderPreviewDocument();
   }
 
   function insertEditorValue(snippet) {
     const ta = document.getElementById('sourceTextarea');
-    if (editorMode === 'source' && ta) {
+    if (ta) {
       const start = ta.selectionStart ?? ta.value.length;
       const end = ta.selectionEnd ?? ta.value.length;
       const next = ta.value.slice(0, start) + snippet + ta.value.slice(end);
@@ -545,11 +750,34 @@
       ta.selectionStart = ta.selectionEnd = pos;
       ta.focus();
       updateSourceLineNumbers();
-      renderLivePreview();
+      renderPreviewDocument();
       return;
     }
     const base = getEditorValue();
     setEditorValue(base + snippet);
+  }
+
+  function wrapOrInsertMd(prefix, suffix, placeholder) {
+    if (editorMode !== 'source') {
+      setEditorMode('source');
+    }
+    const ta = document.getElementById('sourceTextarea');
+    if (!ta) {
+      insertEditorValue(prefix + placeholder + suffix);
+      return;
+    }
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const selected = ta.value.slice(start, end) || placeholder;
+    const replacement = prefix + selected + suffix;
+    const next = ta.value.slice(0, start) + replacement + ta.value.slice(end);
+    markdownSource = next;
+    ta.value = next;
+    ta.selectionStart = start + prefix.length;
+    ta.selectionEnd = start + prefix.length + selected.length;
+    ta.focus();
+    updateSourceLineNumbers();
+    renderPreviewDocument();
   }
 
   function insertMdSnippet(snippet) {
@@ -596,17 +824,18 @@
     out = out.replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_m, alt, url) => {
       return `<img src="${url}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:12px 0;" />`;
     });
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_m, text, url) => {
+      return `<a href="${url}" target="_blank" style="color:#7aa2f7;text-decoration:underline;">${text}</a>`;
+    });
     out = out.replace(/`([^`\n]+)`/g, (_m, code) => `<code>${code}</code>`);
     out = out.replace(/\*\*([^*\n]+)\*\*/g, (_m, bold) => `<strong>${bold}</strong>`);
     return out;
   }
 
-  function renderMarkdownToHtml(md, editable = false) {
+  function renderMarkdownToHtml(md) {
     const normalized = String(md || '').replace(/\r\n/g, '\n');
     if (!normalized.trim()) {
-      return editable
-        ? '<p data-md-kind="para" contenteditable="true" style="color:#9aa2ac;">在此直接输入内容...</p>'
-        : '<p style="color:#9aa2ac;">暂无内容</p>';
+      return '<p style="color:#9aa2ac;">暂无预览内容</p>';
     }
     const lines = normalized.split('\n');
     const blocks = [];
@@ -633,10 +862,7 @@
           i += 1;
         }
         const cls = lang ? ` class="language-${escHtml(lang)}"` : '';
-        const editAttrs = editable
-          ? ` data-md-kind="fence" data-md-lang="${escHtml(lang)}" contenteditable="true"`
-          : '';
-        blocks.push(`<pre${editAttrs}><code${cls}>${escHtml(codeLines.join('\n'))}</code></pre>`);
+        blocks.push(`<pre><code${cls}>${escHtml(codeLines.join('\n'))}</code></pre>`);
         continue;
       }
 
@@ -653,11 +879,6 @@
           bodyRows.push(splitTableRow(lines[i]));
           i += 1;
         }
-        const rawTableLines = [
-          '| ' + headers.join(' | ') + ' |',
-          '| ' + headers.map(() => '---').join(' | ') + ' |',
-          ...bodyRows.map((r) => '| ' + headers.map((_h, idx) => r[idx] || '').join(' | ') + ' |')
-        ].join('\n');
         const thHtml = headers
           .map((h, idx) => {
             const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
@@ -675,10 +896,7 @@
             return `<tr>${tds}</tr>`;
           })
           .join('');
-        const editAttrs = editable
-          ? ` data-md-kind="raw-block" data-md-raw="${escHtml(rawTableLines)}"`
-          : '';
-        blocks.push(`<table${editAttrs}><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
+        blocks.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
         continue;
       }
 
@@ -688,21 +906,14 @@
           quoteLines.push(lines[i].replace(/^>\s?/, ''));
           i += 1;
         }
-        const joinedQuote = quoteLines.join('\n');
-        const editAttrs = editable
-          ? ` data-md-kind="blockquote" contenteditable="true"`
-          : '';
-        blocks.push(`<blockquote${editAttrs}><p>${renderInlineMd(escHtml(joinedQuote))}</p></blockquote>`);
+        blocks.push(`<blockquote><p>${renderInlineMd(escHtml(quoteLines.join('\n')))}</p></blockquote>`);
         continue;
       }
 
       const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
       if (headingMatch) {
         const level = headingMatch[1].length;
-        const editAttrs = editable
-          ? ` data-md-kind="heading" data-md-level="${level}" contenteditable="true"`
-          : '';
-        blocks.push(`<h${level}${editAttrs}>${renderInlineMd(escHtml(headingMatch[2]))}</h${level}>`);
+        blocks.push(`<h${level}>${renderInlineMd(escHtml(headingMatch[2]))}</h${level}>`);
         i += 1;
         continue;
       }
@@ -711,8 +922,7 @@
         const items = [];
         while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
           const text = lines[i].replace(/^[-*]\s+/, '');
-          const liAttrs = editable ? ` data-md-kind="ul-item" contenteditable="true"` : '';
-          items.push(`<li${liAttrs}>${renderInlineMd(escHtml(text))}</li>`);
+          items.push(`<li>${renderInlineMd(escHtml(text))}</li>`);
           i += 1;
         }
         blocks.push(`<ul>${items.join('')}</ul>`);
@@ -723,8 +933,7 @@
         const items = [];
         while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
           const text = lines[i].replace(/^\d+\.\s+/, '');
-          const liAttrs = editable ? ` data-md-kind="ol-item" contenteditable="true"` : '';
-          items.push(`<li${liAttrs}>${renderInlineMd(escHtml(text))}</li>`);
+          items.push(`<li>${renderInlineMd(escHtml(text))}</li>`);
           i += 1;
         }
         blocks.push(`<ol>${items.join('')}</ol>`);
@@ -745,130 +954,33 @@
         paraLines.push(lines[i]);
         i += 1;
       }
-      const editAttrs = editable
-        ? ` data-md-kind="para" contenteditable="true"`
-        : '';
-      blocks.push(`<p${editAttrs}>${renderInlineMd(escHtml(paraLines.join('\n')))}</p>`);
+      blocks.push(`<p>${renderInlineMd(escHtml(paraLines.join('\n')))}</p>`);
     }
 
     return blocks.join('\n');
   }
 
-  function serializeEditableDocToMarkdown(docEl) {
-    if (!docEl) return markdownSource;
-    const chunks = [];
-    for (const child of docEl.children) {
-      const kind = child.getAttribute('data-md-kind') || '';
-      if (kind === 'heading') {
-        const lvl = Number(child.getAttribute('data-md-level') || 1);
-        const prefix = '#'.repeat(Math.min(Math.max(lvl, 1), 6));
-        const txt = String(child.innerText || '').replace(/\n+/g, ' ').trim();
-        chunks.push(`${prefix} ${txt}`);
-      } else if (kind === 'fence') {
-        const lang = child.getAttribute('data-md-lang') || '';
-        const codeEl = child.querySelector('code');
-        const codeText = String((codeEl ? codeEl.innerText : child.innerText) || '').replace(/\r\n/g, '\n');
-        chunks.push('```' + lang + '\n' + codeText.replace(/\n$/, '') + '\n```');
-      } else if (kind === 'blockquote') {
-        const qText = String(child.innerText || '').replace(/\r\n/g, '\n').trim();
-        const qLines = qText.split('\n').map((l) => `> ${l}`);
-        chunks.push(qLines.join('\n'));
-      } else if (child.tagName === 'UL') {
-        const lis = [...child.querySelectorAll('li')].map((li) => `- ${String(li.innerText || '').trim()}`);
-        chunks.push(lis.join('\n'));
-      } else if (child.tagName === 'OL') {
-        const lis = [...child.querySelectorAll('li')].map((li, idx) => `${idx + 1}. ${String(li.innerText || '').trim()}`);
-        chunks.push(lis.join('\n'));
-      } else if (kind === 'raw-block') {
-        chunks.push(child.getAttribute('data-md-raw') || '');
-      } else {
-        const pText = String(child.innerText || '').replace(/\r\n/g, '\n').trim();
-        if (pText && pText !== '在此直接输入内容...') {
-          chunks.push(pText);
-        }
-      }
-    }
-    return chunks.join('\n\n');
-  }
-
-  function renderEditableNonSourceBlocks() {
-    const docEl = document.getElementById('renderedEditableDoc');
-    if (!docEl) return;
-    isSyncingFromRendered = true;
-    try {
-      docEl.innerHTML = renderMarkdownToHtml(markdownSource, true);
-    } finally {
-      isSyncingFromRendered = false;
-    }
-  }
-
-  function renderLivePreview() {
-    const prevEl = document.getElementById('livePreviewContent');
+  function renderPreviewDocument() {
+    const prevEl = document.getElementById('renderedPreviewDoc');
     if (!prevEl) return;
-    prevEl.innerHTML = renderMarkdownToHtml(markdownSource, false);
-  }
-
-  function handleRenderedEditableInput() {
-    if (isSyncingFromRendered) return;
-    const docEl = document.getElementById('renderedEditableDoc');
-    if (!docEl) return;
-    markdownSource = serializeEditableDocToMarkdown(docEl);
-    const ta = document.getElementById('sourceTextarea');
-    if (ta && ta.value !== markdownSource) {
-      ta.value = markdownSource;
-    }
-    updateSourceLineNumbers();
-    renderLivePreview();
-  }
-
-  function handleRenderedEditableBlur() {
-    handleRenderedEditableInput();
-    renderEditableNonSourceBlocks();
-  }
-
-  function applyLivePreviewUiState(enabled) {
-    livePreviewEnabled = !!enabled;
-    const pane = document.getElementById('livePreviewPane');
-    const btn = document.getElementById('btnLivePreview');
-    if (pane) pane.classList.toggle('open', livePreviewEnabled);
-    if (btn) btn.classList.toggle('active', livePreviewEnabled);
-    if (livePreviewEnabled) {
-      getEditorValue();
-      renderLivePreview();
-    }
-    adjustVditorHeightByWindow();
-  }
-
-  function toggleLivePreview() {
-    if (livePreviewEnabled) {
-      applyLivePreviewUiState(false);
-      setEditorMode('source');
-    } else {
-      setEditorMode('source');
-      applyLivePreviewUiState(true);
-    }
-  }
-
-  function closeLivePreviewToSource() {
-    applyLivePreviewUiState(false);
-    setEditorMode('source');
+    prevEl.innerHTML = renderMarkdownToHtml(markdownSource);
   }
 
   function setEditorMode(mode) {
-    if (editorMode === 'rendered') {
-      handleRenderedEditableInput();
-    } else if (editorMode === 'source') {
+    if (editorMode === 'source') {
       const ta = document.getElementById('sourceTextarea');
       if (ta) markdownSource = ta.value;
     }
 
-    editorMode = mode === 'rendered' ? 'rendered' : 'source';
-    const srcBtn = document.getElementById('btnModeSource');
+    editorMode = mode === 'preview' ? 'preview' : 'source';
+    const editTab = document.getElementById('tabEditBtn');
+    const previewTab = document.getElementById('tabPreviewBtn');
     const srcBox = document.getElementById('sourceCodeBox');
     const renBox = document.getElementById('renderedViewBox');
     const ta = document.getElementById('sourceTextarea');
 
-    if (srcBtn) srcBtn.classList.toggle('active', editorMode === 'source');
+    if (editTab) editTab.classList.toggle('active', editorMode === 'source');
+    if (previewTab) previewTab.classList.toggle('active', editorMode === 'preview');
 
     if (editorMode === 'source') {
       if (ta) ta.value = markdownSource;
@@ -877,11 +989,10 @@
       if (renBox) renBox.style.display = 'none';
       if (ta) setTimeout(() => ta.focus(), 0);
     } else {
-      renderEditableNonSourceBlocks();
+      renderPreviewDocument();
       if (srcBox) srcBox.style.display = 'none';
       if (renBox) renBox.style.display = 'block';
     }
-    renderLivePreview();
     adjustVditorHeightByWindow();
   }
 
@@ -889,13 +1000,16 @@
     const ta = document.getElementById('sourceTextarea');
     markdownSource = ta ? ta.value : '';
     updateSourceLineNumbers();
-    renderLivePreview();
   }
 
   function handleSourceKeyDown(e) {
-    if (e.key === 'Escape' && livePreviewEnabled) {
-      e.preventDefault();
-      closeLivePreviewToSource();
+    if (e.key === 'Escape') {
+      const shell = document.getElementById('cnblogsEditorShell');
+      if (shell && shell.classList.contains('fullscreen')) {
+        e.preventDefault();
+        shell.classList.remove('fullscreen');
+        adjustVditorHeightByWindow();
+      }
     }
   }
 
@@ -1021,13 +1135,11 @@
   }
 
   function adjustVditorHeightByWindow() {
-    const h = Math.max(260, Math.min(540, window.innerHeight - 395));
+    const h = Math.max(260, Math.min(540, window.innerHeight - 365));
     const srcBox = document.getElementById('sourceCodeBox');
     const renBox = document.getElementById('renderedViewBox');
-    const prevPane = document.getElementById('livePreviewPane');
     if (srcBox) srcBox.style.height = `${h}px`;
     if (renBox) renBox.style.height = `${h}px`;
-    if (prevPane) prevPane.style.height = `${h}px`;
   }
 
   function parseAdminHash() {
@@ -1146,7 +1258,6 @@
     const picker = document.getElementById('langPicker');
     const ta = document.getElementById('sourceTextarea');
     const srcBox = document.getElementById('sourceCodeBox');
-    const renBox = document.getElementById('renderedViewBox');
 
     function getCaretPos() {
       const rect = ta ? ta.getBoundingClientRect() : { left: 220, top: 260 };
@@ -1213,11 +1324,8 @@
           }
         }
       });
-    }
 
-    const pasteTargets = [srcBox, renBox].filter(Boolean);
-    pasteTargets.forEach((box) => {
-      box.addEventListener('paste', async (e) => {
+      srcBox.addEventListener('paste', async (e) => {
         const clipboard = e.clipboardData;
         if (!clipboard) return;
 
@@ -1225,26 +1333,7 @@
           e.preventDefault();
           e.stopPropagation();
           for (const file of clipboard.files) {
-            if (!file.type || !file.type.startsWith('image/')) {
-              alert(`已移除非图片上传, 仅允许图片文件: ${file.name || '未知文件'}`);
-              continue;
-            }
-            if (file.size > MAX_IMAGE_BYTES) {
-              alert(`图片超过 20MB 限制: ${file.name}`);
-              continue;
-            }
-            const magicOk = await isValidImageHeader(file);
-            if (!magicOk) {
-              alert(`图片文件头检测未通过, 已拦截: ${file.name}`);
-              continue;
-            }
-            const cleanBlob = await stripExifKeepQuality(file);
-            if (!cleanBlob) {
-              alert(`图片解码或安全重绘失败, 已拦截: ${file.name}`);
-              continue;
-            }
-            const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
-            if (url) insertEditorValue(`\n![截图](${url})\n`);
+            await processAndUploadImageFile(file);
           }
           return;
         }
@@ -1283,7 +1372,7 @@
           }
         }
       }, true);
-    });
+    }
   }
 
   async function createNewPost() {
@@ -1522,8 +1611,7 @@
       document.getElementById('editorView').style.display = 'block';
       document.getElementById('listView').style.display = 'none';
       adjustVditorHeightByWindow();
-      renderEditableNonSourceBlocks();
-      renderLivePreview();
+      renderPreviewDocument();
     } else {
       openListView(param);
     }
