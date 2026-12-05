@@ -1102,11 +1102,15 @@
       ? list.map((c) => {
           const isNew = Number(c.is_read || 0) === 0;
           const newTag = isNew ? '<span class="row-new-tag">新</span>' : '';
-          const postLabel = c.post_title ? `#${c.post_id} ${c.post_title}` : `#${c.post_id}`;
+          const postIdNum = Number(c.post_id || 0);
+          const postLabel = c.post_title ? `#${postIdNum} ${c.post_title}` : `#${postIdNum}`;
+          const postLinkHtml = postIdNum > 0
+            ? `<a class="title-link" href="/post/${postIdNum}" target="_blank">${escHtml(postLabel)}</a>`
+            : `${escHtml(postLabel)}`;
           return `
             <tr>
               <td>${c.id}</td>
-              <td>${escHtml(postLabel)}</td>
+              <td>${postLinkHtml}</td>
               <td>${escHtml(c.author || '访客')}${newTag}</td>
               <td>${escHtml(c.email || '')}</td>
               <td style="max-width:340px;white-space:pre-wrap;word-break:break-word;">${escHtml(c.content || '')}</td>

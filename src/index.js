@@ -45,7 +45,22 @@ async function createPresignedPutUrl({ endpoint, bucket, key, accessKeyId, secre
   const dateStamp = amzDate.slice(0, 8);
   const region = 'auto';
   const service = 's3';
-  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`; const canonicalUri = `/${bucket}/${key}`; const host = url.host; const queryParams = new URLSearchParams({ 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${accessKeyId}/${credentialScope}`, 'X-Amz-Date': amzDate, 'X-Amz-Expires': String(expiresIn), 'X-Amz-SignedHeaders': 'host', }); queryParams.sort(); const canonicalRequest = [ 'PUT', canonicalUri, queryParams.toString(), `host:${host}\n`,
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
+  const canonicalUri = `/${bucket}/${key}`;
+  const host = url.host;
+  const queryParams = new URLSearchParams({
+    'X-Amz-Algorithm': 'AWS4-HMAC-SHA256',
+    'X-Amz-Credential': `${accessKeyId}/${credentialScope}`,
+    'X-Amz-Date': amzDate,
+    'X-Amz-Expires': String(expiresIn),
+    'X-Amz-SignedHeaders': 'host',
+  });
+  queryParams.sort();
+  const canonicalRequest = [
+    'PUT',
+    canonicalUri,
+    queryParams.toString(),
+    `host:${host}\n`,
     'host',
     'UNSIGNED-PAYLOAD',
   ].join('\n');
@@ -57,7 +72,13 @@ async function createPresignedPutUrl({ endpoint, bucket, key, accessKeyId, secre
     await sha256Hex(canonicalRequest),
   ].join('\n');
 
-  const kDate = await hmacSha256(`AWS4${secretKey}`, dateStamp); const kRegion = await hmacSha256(kDate, region); const kService = await hmacSha256(kRegion, service); const kSigning = await hmacSha256(kService, 'aws4_request'); const signature = toHex(await hmacSha256(kSigning, stringToSign)); queryParams.set('X-Amz-Signature', signature); return `${url.origin}${canonicalUri}?${queryParams.toString()}`;
+  const kDate = await hmacSha256(`AWS4${secretKey}`, dateStamp);
+  const kRegion = await hmacSha256(kDate, region);
+  const kService = await hmacSha256(kRegion, service);
+  const kSigning = await hmacSha256(kService, 'aws4_request');
+  const signature = toHex(await hmacSha256(kSigning, stringToSign));
+  queryParams.set('X-Amz-Signature', signature);
+  return `${url.origin}${canonicalUri}?${queryParams.toString()}`;
 }
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -251,7 +272,7 @@ async function sendNotificationEmail(env, { subject, text }) {
     return { queued: false, reason: `缺少环境变量: ${missing.join(', ')}` };
   }
 
-  const defaultMailUrl = 'https://' + 'api.resend.com/emails';
+  const defaultMailUrl = 'https://' + '[api.resend.com/emails](https://api.resend.com/emails)';
   const endpoint = String(env.MAIL_API_URL || defaultMailUrl).trim();
   const toList = toAddr.split(',').map((s) => s.trim()).filter(Boolean);
 
@@ -973,16 +994,16 @@ async function renderPublicPostPage(request, env, postId) {
     <h2>留言</h2>
     <form onsubmit="submitComment(event)">
       <div class="field-block">
-        <label class="field-label" for="cmtAuthor">昵称</label>
-        <input type="text" id="cmtAuthor" placeholder="(可选)" maxlength="32" />
+        <label class="field-label" for="cmtAuthor">昵称 (可选, 默认访客)</label>
+        <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
       </div>
       <div class="field-block">
-        <label class="field-label" for="cmtEmail">邮箱 * (不接受 QQ 邮箱)</label>
-        <input type="email" id="cmtEmail" placeholder="不接受QQ邮箱, 有可能会被过滤掉" required />
+        <label class="field-label" for="cmtEmail">邮箱 *</label>
+        <input type="email" id="cmtEmail" placeholder="请留非 QQ 邮箱 (如 name@gmail.com / 域名邮箱)" required />
       </div>
       <div class="field-block">
-        <label class="field-label" for="cmtContent">想法或问题 *</label>
-        <textarea id="cmtContent" placeholder="写下你的想法或问题 (至少15个字)..." oninput="updateCmtCount()" required></textarea>
+        <label class="field-label" for="cmtContent">想法或问题 * (至少 15 个字)</label>
+        <textarea id="cmtContent" placeholder="写下你的想法或问题 (至少 15 个字)..." oninput="updateCmtCount()" required></textarea>
         <div class="hint-line">
           <span>不接受 qq.com, 且想法/问题须 15 个字起</span>
           <span id="cmtCharCount">0 / 15 字</span>
