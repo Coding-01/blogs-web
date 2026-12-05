@@ -21,9 +21,12 @@
     .side-item.active-cat { background: #dbe9f8; font-weight: bold; }
     .main { flex: 1; padding: 15px 20px; position: relative; }
     .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .batch-bar { display: none; align-items: center; gap: 10px; margin-bottom: 10px; padding: 8px 12px; background: #f4f7fb; border: 1px solid #d8dfea; border-radius: 2px; flex-wrap: wrap; }
+    .batch-bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #2b547e; }
     .form-group { margin-bottom: 12px; position: relative; }
     .form-label { display: block; margin-bottom: 5px; font-weight: bold; }
     input[type="text"], select { width: 100%; padding: 7px 10px; border: 1px solid #b5cce4; border-radius: 2px; outline: none; }
+    input[type="checkbox"] { cursor: pointer; }
     .btn { padding: 7px 18px; background: #5c8ec6; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-weight: bold; margin-right: 8px; }
     .btn:hover { background: #4778b0; }
     .btn-secondary { background: #eef3f8; color: #333; border: 1px solid #b5cce4; }
@@ -184,9 +187,14 @@
       <button type="button" class="btn btn-secondary" style="margin-right:0;padding:4px 10px;" onclick="copyPublishedUrl()">复制地址</button>
     </div>
     <div class="panel-bar" id="listPanelTitle">文章列表</div>
+    <div class="batch-bar" id="batchBar">
+      <label><input type="checkbox" id="selectAllToggle" onchange="toggleSelectAll(this.checked)" /> 全选 / 非全选</label>
+      <span id="selectedCountText" style="color:#555;">已选 0 项</span>
+      <button type="button" class="btn btn-danger" id="batchActionBtn" onclick="batchDeleteSelected()">批量操作</button>
+    </div>
     <table id="postsTable">
       <thead>
-        <tr><th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th></tr>
+        <tr id="postsTableHeadRow"><th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th></tr>
       </thead>
       <tbody id="postTableBody"></tbody>
     </table>
@@ -752,13 +760,93 @@
     document.getElementById('subscribersTable').style.display = 'none';
   }
 
+  function supportsBatchSelection(status) {
+    return status === 'draft' || status === 'trash';
+  }
+
+  function configureBatchToolbar(status) {
+    const bar = document.getElementById('batchBar');
+    const toggle = document.getElementById('selectAllToggle');
+    const btn = document.getElementById('batchActionBtn');
+    const headRow = document.getElementById('postsTableHeadRow');
+    const enabled = supportsBatchSelection(status);
+
+    if (toggle) toggle.checked = false;
+    updateSelectedCount();
+
+    if (!enabled) {
+      bar.style.display = 'none';
+      headRow.innerHTML = '<th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th>';
+      return;
+    }
+
+    bar.style.display = 'flex';
+    if (status === 'draft') {
+      btn.textContent = '批量移入回收站';
+      btn.className = 'btn btn-secondary';
+    } else {
+      btn.textContent = '批量彻底删除(含图)';
+      btn.className = 'btn btn-danger';
+    }
+    headRow.innerHTML = '<th style="width:42px;"><input type="checkbox" id="thSelectAll" onchange="toggleSelectAll(this.checked)" /></th><th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th>';
+  }
+
+  function getSelectedPostIds() {
+    return [...document.querySelectorAll('.row-check:checked')].map((el) => el.value);
+  }
+
+  function updateSelectedCount() {
+    const ids = getSelectedPostIds();
+    const countEl = document.getElementById('selectedCountText');
+    if (countEl) countEl.textContent = `已选 ${ids.length} 项`;
+    const checks = [...document.querySelectorAll('.row-check')];
+    const allChecked = checks.length > 0 && checks.every((c) => c.checked);
+    const barToggle = document.getElementById('selectAllToggle');
+    const thToggle = document.getElementById('thSelectAll');
+    if (barToggle) barToggle.checked = allChecked;
+    if (thToggle) thToggle.checked = allChecked;
+  }
+
+  function toggleSelectAll(checked) {
+    document.querySelectorAll('.row-check').forEach((c) => {
+      c.checked = !!checked;
+    });
+    updateSelectedCount();
+  }
+
+  async function batchDeleteSelected() {
+    const ids = getSelectedPostIds();
+    if (!ids.length) {
+      alert('请先勾选至少一项');
+      return;
+    }
+    const hard = currentListStatus === 'trash';
+    const msg = hard
+      ? `确认批量彻底删除选中的 ${ids.length} 项（含清理 R2 截图）?`
+      : `确认将选中的 ${ids.length} 项批量移入回收站?`;
+    if (!confirm(msg)) return;
+
+    for (const id of ids) {
+      await fetch(`/api/admin/posts/${id}?hard=${hard}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders()
+      });
+    }
+    await openListView(currentListStatus, { skipHash: true });
+  }
+
   function renderPostRows(posts, status) {
+    const showCheckbox = supportsBatchSelection(status);
     document.getElementById('postTableBody').innerHTML = (posts || []).map(p => {
       const titleHtml = p.status === 'published'
         ? `<a class="title-link" href="/post/${p.id}" target="_blank">${p.title}</a>`
         : `${p.title}`;
+      const checkCell = showCheckbox
+        ? `<td><input type="checkbox" class="row-check" value="${p.id}" onchange="updateSelectedCount()" /></td>`
+        : '';
       return `
         <tr>
+          ${checkCell}
           <td>${p.id}</td>
           <td>${titleHtml}</td>
           <td>${p.category_name || '未分类'}</td>
@@ -783,6 +871,7 @@
       setAdminHash({ view: 'list', status: currentListStatus });
     }
     switchListTab(currentListStatus);
+    configureBatchToolbar(currentListStatus);
     document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
     document.getElementById('listPanelTitle').textContent =
       currentListStatus === 'published' ? '已发布文章列表' : (currentListStatus === 'draft' ? '草稿箱列表' : '回收站列表');
@@ -799,6 +888,7 @@
     if (!opts.skipHash) {
       setAdminHash({ view: 'subscribers' });
     }
+    configureBatchToolbar('published');
     document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
     document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
     document.getElementById('editorView').style.display = 'none';
@@ -838,6 +928,7 @@
 
   async function openCategoryView(catId, catName, opts = {}) {
     showPostsTableMode();
+    configureBatchToolbar('published');
     currentFilterCategoryId = catId;
     currentFilterCategoryName = catName || '未分类';
     if (!opts.skipHash) {
