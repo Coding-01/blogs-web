@@ -259,7 +259,8 @@ async function sendNotificationEmail(env, { subject, text }) {
     return { queued: false, reason: `缺少环境变量: ${missing.join(', ')}` };
   }
 
-  const endpoint = String(env.MAIL_API_URL || '[https://api.resend.com/emails').trim](https://api.resend.com/emails').trim)();
+  const defaultMailUrl = 'https://' + '[api.resend.com/emails](https://api.resend.com/emails)';
+  const endpoint = String(env.MAIL_API_URL || defaultMailUrl).trim();
   const toList = toAddr.split(',').map((s) => s.trim()).filter(Boolean);
 
   try {
