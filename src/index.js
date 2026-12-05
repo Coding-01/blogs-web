@@ -1,3 +1,21 @@
+const MIN_COMMENT_CHARS = 15;
+
+function countChars(str) {
+  return [...String(str || '').trim()].length;
+}
+
+function isForbiddenQqEmail(email) {
+  const lower = String(email || '').trim().toLowerCase();
+  const atIdx = lower.lastIndexOf('@');
+  if (atIdx === -1) return false;
+  const domain = lower.slice(atIdx + 1);
+  return domain === 'qq.com' || domain.endsWith('.qq.com');
+}
+
+function isValidEmailFormat(email) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+}
+
 function toHex(buf) {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
@@ -27,7 +45,7 @@ async function createPresignedPutUrl({ endpoint, bucket, key, accessKeyId, secre
   const dateStamp = amzDate.slice(0, 8);
   const region = 'auto';
   const service = 's3';
-  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`; const canonicalUri = `/${bucket}/${key}`; const host = url.host;  const queryParams = new URLSearchParams({ 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${accessKeyId}/${credentialScope}`, 'X-Amz-Date': amzDate, 'X-Amz-Expires': String(expiresIn), 'X-Amz-SignedHeaders': 'host', }); queryParams.sort();  const canonicalRequest = [ 'PUT', canonicalUri, queryParams.toString(), `host:${host}\n`,
+  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`; const canonicalUri = `/${bucket}/${key}`; const host = url.host; const queryParams = new URLSearchParams({ 'X-Amz-Algorithm': 'AWS4-HMAC-SHA256', 'X-Amz-Credential': `${accessKeyId}/${credentialScope}`, 'X-Amz-Date': amzDate, 'X-Amz-Expires': String(expiresIn), 'X-Amz-SignedHeaders': 'host', }); queryParams.sort(); const canonicalRequest = [ 'PUT', canonicalUri, queryParams.toString(), `host:${host}\n`,
     'host',
     'UNSIGNED-PAYLOAD',
   ].join('\n');
@@ -39,7 +57,7 @@ async function createPresignedPutUrl({ endpoint, bucket, key, accessKeyId, secre
     await sha256Hex(canonicalRequest),
   ].join('\n');
 
-  const kDate = await hmacSha256(`AWS4${secretKey}`, dateStamp); const kRegion = await hmacSha256(kDate, region); const kService = await hmacSha256(kRegion, service); const kSigning = await hmacSha256(kService, 'aws4_request'); const signature = toHex(await hmacSha256(kSigning, stringToSign));  queryParams.set('X-Amz-Signature', signature); return `${url.origin}${canonicalUri}?${queryParams.toString()}`;
+  const kDate = await hmacSha256(`AWS4${secretKey}`, dateStamp); const kRegion = await hmacSha256(kDate, region); const kService = await hmacSha256(kRegion, service); const kSigning = await hmacSha256(kService, 'aws4_request'); const signature = toHex(await hmacSha256(kSigning, stringToSign)); queryParams.set('X-Amz-Signature', signature); return `${url.origin}${canonicalUri}?${queryParams.toString()}`;
 }
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -241,7 +259,7 @@ async function sendNotificationEmail(env, { subject, text }) {
     return { queued: false, reason: `缺少环境变量: ${missing.join(', ')}` };
   }
 
-  const endpoint = String(env.MAIL_API_URL || 'https://api.resend.com/emails').trim();
+  const endpoint = String(env.MAIL_API_URL || '[https://api.resend.com/emails').trim](https://api.resend.com/emails').trim)();
   const toList = toAddr.split(',').map((s) => s.trim()).filter(Boolean);
 
   try {
@@ -308,12 +326,18 @@ async function ensureCommentsTableSafe(env) {
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         post_id INTEGER NOT NULL,
         author TEXT NOT NULL,
+        email TEXT NOT NULL DEFAULT '',
         content TEXT NOT NULL,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
   } catch (_e) {
     // 忽略并发建表
+  }
+  try {
+    await env.DB.prepare(`ALTER TABLE comments ADD COLUMN email TEXT NOT NULL DEFAULT ''`).run();
+  } catch (_e) {
+    // 列已存在时忽略
   }
 }
 
@@ -552,18 +576,36 @@ async function handleApi(request, env, reqUrl) {
 
   if (method === 'POST' && path === '/api/public/comments') {
     await ensureCommentsTableSafe(env);
-    const { post_id, author, content } = await request.json();
-    const cleanContent = String(content || '').trim();
-    const cleanAuthor = String(author || '').trim().slice(0, 32) || '访客';
-    if (!post_id || !cleanContent) {
-      return jsonResponse({ error: '请填写留言内容' }, 400);
+    const body = await request.json().catch(() => null);
+    if (!body) {
+      return jsonResponse({ error: '请求体格式错误' }, 400);
     }
+
+    const postId = Number(body.post_id || 0);
+    const cleanAuthor = String(body.author || '').trim().slice(0, 32) || '访客';
+    const cleanEmail = String(body.email || '').trim().toLowerCase();
+    const cleanContent = String(body.content || '').trim();
+
+    if (!postId) {
+      return jsonResponse({ error: '缺少有效的文章 ID' }, 400);
+    }
+    if (!cleanEmail || !isValidEmailFormat(cleanEmail)) {
+      return jsonResponse({ error: '请填写有效的邮箱地址' }, 400);
+    }
+    if (isForbiddenQqEmail(cleanEmail)) {
+      return jsonResponse({ error: '请留非 QQ 邮箱（不接受 qq.com），否则无法提交留言' }, 400);
+    }
+    if (!cleanContent || countChars(cleanContent) < MIN_COMMENT_CHARS) {
+      return jsonResponse({ error: `想法或问题至少需要 ${MIN_COMMENT_CHARS} 个字` }, 400);
+    }
+
     const row = await env.DB.prepare(
-      `INSERT INTO comments (post_id, author, content) VALUES (?, ?, ?) RETURNING id, post_id, author, content, created_at`
-    ).bind(post_id, cleanAuthor, cleanContent).first();
+      `INSERT INTO comments (post_id, author, email, content) VALUES (?, ?, ?, ?) RETURNING id, post_id, author, content, created_at`
+    ).bind(postId, cleanAuthor, cleanEmail, cleanContent).first();
+
     const mailResult = await sendNotificationEmail(env, {
-      subject: `[xiaowan.uk] 文章 #${post_id} 新留言 (${cleanAuthor})`,
-      text: `文章 ID: ${post_id}\n留言人: ${cleanAuthor}\n内容:\n${cleanContent}`,
+      subject: `[xiaowan.uk] 文章 #${postId} 新留言 (${cleanAuthor})`,
+      text: `文章 ID: ${postId}\n留言人: ${cleanAuthor}\n邮箱: ${cleanEmail}\n内容:\n${cleanContent}`,
     });
     return jsonResponse({ success: true, comment: row, mail: mailResult });
   }
@@ -801,9 +843,12 @@ async function renderPublicPostPage(request, env, postId) {
     .box { margin-top: 28px; padding: 16px; border: 1px solid var(--box-border); background: var(--box-bg); border-radius: 3px; }
     .box h2 { font-size: 15px; color: var(--link); margin-bottom: 10px; }
     .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .field-label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 4px; color: var(--text); }
+    .field-block { margin-bottom: 10px; }
     input, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--input-border); border-radius: 2px; background: var(--input-bg); color: var(--text); font-size: 13px; }
     .row input { flex: 1; min-width: 180px; }
-    textarea { min-height: 80px; resize: vertical; margin-bottom: 8px; }
+    textarea { min-height: 80px; resize: vertical; margin-bottom: 4px; }
+    .hint-line { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
     button.submit-btn { padding: 7px 14px; background: var(--btn-bg); color: #fff; border: none; border-radius: 2px; cursor: pointer; font-size: 13px; font-weight: bold; }
     button.submit-btn:hover { background: var(--btn-hover); }
     .msg { font-size: 12px; color: var(--link); margin-top: 6px; min-height: 18px; }
@@ -848,10 +893,22 @@ async function renderPublicPostPage(request, env, postId) {
   <section class="box">
     <h2>留言</h2>
     <form onsubmit="submitComment(event)">
-      <div class="row">
+      <div class="field-block">
+        <label class="field-label" for="cmtAuthor">昵称（可选，默认访客）</label>
         <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
       </div>
-      <textarea id="cmtContent" placeholder="写下你的想法或问题..." required></textarea>
+      <div class="field-block">
+        <label class="field-label" for="cmtEmail">邮箱 *（不接受 QQ 邮箱）</label>
+        <input type="email" id="cmtEmail" placeholder="请留非 QQ 邮箱（如 name@gmail.com / 域名邮箱）" required />
+      </div>
+      <div class="field-block">
+        <label class="field-label" for="cmtContent">想法或问题 *（至少 15 个字）</label>
+        <textarea id="cmtContent" placeholder="写下你的想法或问题（至少 15 个字）..." oninput="updateCmtCount()" required></textarea>
+        <div class="hint-line">
+          <span>不接受 qq.com，且想法/问题须 15 个字起</span>
+          <span id="cmtCharCount">0 / 15 字</span>
+        </div>
+      </div>
       <button type="submit" class="submit-btn">提交留言</button>
     </form>
     <div class="msg" id="cmtMsg"></div>
@@ -860,6 +917,32 @@ async function renderPublicPostPage(request, env, postId) {
 
   <script>
     const POST_ID = ${safePostId};
+    const MIN_COMMENT_CHARS = 15;
+
+    function countChars(str) {
+      return [...String(str || '').trim()].length;
+    }
+
+    function isForbiddenQqEmail(email) {
+      const lower = String(email || '').trim().toLowerCase();
+      const atIdx = lower.lastIndexOf('@');
+      if (atIdx === -1) return false;
+      const domain = lower.slice(atIdx + 1);
+      return domain === 'qq.com' || domain.endsWith('.qq.com');
+    }
+
+    function isValidEmailFormat(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(email || '').trim());
+    }
+
+    function updateCmtCount() {
+      const el = document.getElementById('cmtContent');
+      const countEl = document.getElementById('cmtCharCount');
+      if (!el || !countEl) return;
+      const len = countChars(el.value);
+      countEl.textContent = len + ' / ' + MIN_COMMENT_CHARS + ' 字';
+      countEl.style.color = len >= MIN_COMMENT_CHARS ? '#2e7d32' : '';
+    }
 
     function getActiveTheme() {
       try {
@@ -929,22 +1012,41 @@ async function renderPublicPostPage(request, env, postId) {
     async function submitComment(e) {
       e.preventDefault();
       const authorEl = document.getElementById('cmtAuthor');
+      const emailEl = document.getElementById('cmtEmail');
       const contentEl = document.getElementById('cmtContent');
       const msgEl = document.getElementById('cmtMsg');
+      const email = emailEl.value.trim();
       const content = contentEl.value.trim();
-      if (!content) return;
+      const len = countChars(content);
+
+      if (!email || !isValidEmailFormat(email)) {
+        msgEl.textContent = '请填写有效的邮箱地址';
+        return;
+      }
+      if (isForbiddenQqEmail(email)) {
+        msgEl.textContent = '请留非 QQ 邮箱（不接受 qq.com），否则无法提交留言';
+        return;
+      }
+      if (!content || len < MIN_COMMENT_CHARS) {
+        msgEl.textContent = '想法或问题至少需要 ' + MIN_COMMENT_CHARS + ' 个字，当前 ' + len + ' 个字';
+        return;
+      }
+
       const res = await fetch('/api/public/comments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           post_id: POST_ID,
           author: authorEl.value.trim(),
+          email,
           content
         })
       });
       const data = await res.json();
       if (res.ok) {
+        emailEl.value = '';
         contentEl.value = '';
+        updateCmtCount();
         msgEl.textContent = '留言已提交';
         await loadComments();
       } else {
@@ -953,6 +1055,7 @@ async function renderPublicPostPage(request, env, postId) {
     }
 
     setTheme(getActiveTheme());
+    updateCmtCount();
     loadComments();
   </script>
 </body>
