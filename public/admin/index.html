@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>XIAOWAN.UK · 随笔与技术笔记</title>
+  <title>xiaowan.uk · 随笔与技术笔记</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
   <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
   <style>
@@ -29,6 +29,8 @@
     input[type="checkbox"] { cursor: pointer; }
     .btn { padding: 7px 18px; background: #5c8ec6; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-weight: bold; margin-right: 8px; }
     .btn:hover { background: #4778b0; }
+    .btn-save { padding: 7px 18px; background: #2b6695; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-weight: bold; margin-right: 8px; }
+    .btn-save:hover { background: #1f4e78; }
     .btn-secondary { background: #eef3f8; color: #333; border: 1px solid #b5cce4; }
     .btn-danger { background: #d9534f; color: #fff; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; }
@@ -124,7 +126,7 @@
 <body>
 
 <div class="header">
-  <div class="logo">XIAOWAN.UK · 随笔与技术笔记</div>
+  <div class="logo">xiaowan.uk · 随笔与技术笔记</div>
   <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看前台 ↗</a></div>
 </div>
 
@@ -153,7 +155,7 @@
   <div class="main" id="editorView">
     <div class="panel-bar">
       <span id="panelTitle">添加随笔 (独立目录: <span id="currentPostIdDisplay">初始化中...</span>)</span>
-      <span id="autoSaveStatus" style="font-weight:normal;color:#4778b0;font-size:12px;">自动保存: 每分钟草稿</span>
+      <span id="autoSaveStatus" style="font-weight:normal;color:#4778b0;font-size:12px;">网页端暂存: 每分钟自动草稿 · 支持 Ctrl+S 保存</span>
     </div>
     <div class="form-group">
       <label class="form-label">标题</label>
@@ -166,14 +168,15 @@
       </div>
       <div id="vditor"></div>
     </div>
-    <div class="form-group" id="categoryBar" style="display:flex; gap:15px; align-items:center;">
+    <div class="form-group" id="categoryBar" style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
       <div style="width:220px;">
         <label class="form-label">个人分类</label>
         <select id="postCategory"></select>
       </div>
       <div style="padding-top:18px;">
-        <button class="btn" id="publishBtn" onclick="savePost('published')">发布</button>
-        <button class="btn btn-secondary" onclick="savePost('draft')">存为草稿</button>
+        <button type="button" class="btn-save" id="saveBtn" onclick="saveCurrentEditor()">保存</button>
+        <button type="button" class="btn" id="publishBtn" onclick="savePost('published')">发布</button>
+        <button type="button" class="btn btn-secondary" onclick="savePost('draft')">存为草稿</button>
       </div>
     </div>
   </div>
@@ -266,7 +269,7 @@
       const title = document.getElementById('postTitle').value.trim();
       const content_md = (vditor && vditor.vditor) ? vditor.getValue() : '';
       if (!title && !content_md.trim()) return;
-      enqueueSave('draft', { silent: true });
+      enqueueSave('draft', { silent: true, stayInEditor: true });
     }, AUTO_SAVE_INTERVAL_MS);
   }
 
@@ -280,6 +283,14 @@
   function enqueueSave(status, opts = {}) {
     saveQueue = saveQueue.then(() => executeSave(status, opts)).catch(() => {});
     return saveQueue;
+  }
+
+  // 点击“保存”或按 Ctrl+S: 直接保存到网页端(服务端), 留在当前编辑页不跳走
+  function saveCurrentEditor() {
+    const editorVisible = document.getElementById('editorView').style.display !== 'none';
+    if (!editorVisible) return Promise.resolve(null);
+    const targetStatus = isPublishedState ? 'published' : 'draft';
+    return enqueueSave(targetStatus, { silent: false, stayInEditor: true, allowEmptyTitleForDraft: true });
   }
 
   function toggleSplitDirection() {
@@ -324,6 +335,18 @@
       window.location.hash = nextHash;
     }
   }
+
+  // 拦截浏览器 Ctrl+S / Cmd+S 保存本地网页, 改为保存到当前网页端(服务端)
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's') {
+      const editorVisible = document.getElementById('editorView').style.display !== 'none';
+      if (editorVisible) {
+        e.preventDefault();
+        e.stopPropagation();
+        saveCurrentEditor();
+      }
+    }
+  }, true);
 
   window.onload = async () => {
     await loadCategories();
@@ -539,7 +562,7 @@
     document.getElementById('listView').style.display = 'none';
     document.getElementById('postTitle').value = '';
     if (vditor && vditor.vditor) vditor.setValue('');
-    setAutoSaveStatus('自动保存: 每分钟草稿');
+    setAutoSaveStatus('网页端暂存: 每分钟自动草稿 · 支持 Ctrl+S 保存');
     updatePanelHeader();
     const res = await fetch('/api/admin/posts/init', {
       method: 'POST',
@@ -611,17 +634,25 @@
 
   async function executeSave(status, opts = {}) {
     const silent = !!opts.silent;
+    const stayInEditor = !!opts.stayInEditor;
+    const allowEmptyTitleForDraft = !!opts.allowEmptyTitleForDraft;
     const rawTitle = document.getElementById('postTitle').value.trim();
     const content_md = vditor.getValue();
     const category_id = document.getElementById('postCategory').value || 1;
-    const title = rawTitle || (status === 'draft' ? '无标题草稿' : '');
 
+    let effectiveStatus = status;
     if (status === 'published' && !rawTitle) {
-      if (!silent) alert('请填写标题');
-      return null;
+      if (allowEmptyTitleForDraft) {
+        effectiveStatus = 'draft';
+      } else {
+        if (!silent) alert('请填写标题');
+        return null;
+      }
     }
 
-    if (status === 'published') {
+    const title = rawTitle || (effectiveStatus === 'draft' ? '无标题草稿' : '');
+
+    if (effectiveStatus === 'published') {
       stopAutoSaveLoop();
       isPublishedState = true;
     }
@@ -636,11 +667,11 @@
           content_md,
           category_id,
           post_type: currentPostType,
-          status
+          status: effectiveStatus
         })
       });
       if (!res.ok) {
-        if (status === 'published') {
+        if (effectiveStatus === 'published' && !stayInEditor) {
           isPublishedState = false;
           startAutoSaveLoop();
         }
@@ -652,8 +683,14 @@
       currentPostId = savedId;
       updatePanelHeader();
 
-      if (status === 'draft') {
-        const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+      const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+
+      if (stayInEditor) {
+        setAutoSaveStatus(`已于 ${nowStr} 保存${effectiveStatus === 'published' ? '已发布内容到网页端' : '草稿到网页端'}`);
+        return data;
+      }
+
+      if (effectiveStatus === 'draft') {
         setAutoSaveStatus(`自动保存: 已于 ${nowStr} 保存草稿`);
         return data;
       }
@@ -667,7 +704,7 @@
       alert(`已发布\n公网访问地址: ${publicUrl}`);
       return data;
     } catch (_err) {
-      if (status === 'published') {
+      if (effectiveStatus === 'published' && !stayInEditor) {
         isPublishedState = false;
         startAutoSaveLoop();
       }
