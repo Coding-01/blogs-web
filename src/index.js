@@ -105,6 +105,48 @@ function isAdminAuthorized(request, env) {
   return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
 }
 
+// 预留发信接口: 后续在 Cloudflare 环境变量里填好 MAIL_API_KEY / MAIL_FROM / NOTIFY_EMAIL 即可自动发信
+async function sendNotificationEmail(env, { subject, text }) {
+  const apiKey = env.MAIL_API_KEY || '';
+  const fromAddr = env.MAIL_FROM || '';
+  const toAddr = env.NOTIFY_EMAIL || '';
+  if (!apiKey || !fromAddr || !toAddr) {
+    return { queued: false, reason: 'MAIL_API_KEY / MAIL_FROM / NOTIFY_EMAIL 未配置' };
+  }
+  const endpoint = env.MAIL_API_URL || 'https://api.resend.com/emails';
+  const resp = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from: fromAddr,
+      to: [toAddr],
+      subject,
+      text,
+    }),
+  });
+  return { queued: resp.ok, status: resp.status };
+}
+
+async function ensureCommentsTableSafe(env) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare(
+      `CREATE TABLE IF NOT EXISTS comments (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        post_id INTEGER NOT NULL,
+        author TEXT NOT NULL,
+        content TEXT NOT NULL,
+        created_at TEXT DEFAULT CURRENT_TIMESTAMP
+      )`
+    ).run();
+  } catch (_e) {
+    // 忽略并发建表
+  }
+}
+
 async function ensureViewsColumnSafe(env) {
   if (!env.DB) return;
   try {
@@ -187,7 +229,6 @@ async function cleanupPublishedRelatedDraftsAndTrash(env, userId, currentPostId,
 
   const cleanTitle = String(publishedTitle || '').trim();
   if (status === 'published' && cleanTitle) {
-    // 清理草稿箱中与已发布文章同标题的草稿
     const { results: dupDrafts } = await env.DB.prepare(
       `SELECT id FROM posts WHERE user_id = ? AND status = 'draft' AND id != ? AND trim(title) = ?`
     ).bind(userId, currentPostId || 0, cleanTitle).all();
@@ -195,7 +236,6 @@ async function cleanupPublishedRelatedDraftsAndTrash(env, userId, currentPostId,
       await deletePostAndMedia(env, userId, d.id);
     }
 
-    // 清理回收站中与已发布文章同标题的冗余文章及对应媒体
     const { results: dupTrash } = await env.DB.prepare(
       `SELECT id FROM posts WHERE user_id = ? AND status = 'trash' AND id != ? AND trim(title) = ?`
     ).bind(userId, currentPostId || 0, cleanTitle).all();
@@ -204,7 +244,6 @@ async function cleanupPublishedRelatedDraftsAndTrash(env, userId, currentPostId,
     }
   }
 
-  // 清理草稿箱中的空草稿与草稿未引用图片
   const { results: drafts } = await env.DB.prepare(
     `SELECT id, title, content_md FROM posts WHERE user_id = ? AND status = 'draft' AND id != ?`
   ).bind(userId, currentPostId || 0).all();
@@ -219,7 +258,6 @@ async function cleanupPublishedRelatedDraftsAndTrash(env, userId, currentPostId,
     }
   }
 
-  // 清理回收站中未被正引用的无用 R2 图片与孤立媒体记录
   const { results: trashed } = await env.DB.prepare(
     `SELECT id, content_md FROM posts WHERE user_id = ? AND status = 'trash'`
   ).bind(userId).all();
@@ -283,11 +321,45 @@ async function handleApi(request, env, reqUrl) {
 
   if (method === 'POST' && path === '/api/public/subscribe') {
     const { email, author_id = 1 } = await request.json();
-    if (!email || !email.includes('@')) return jsonResponse({ error: '邮箱格式无效' }, 400);
+    const cleanEmail = String(email || '').trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return jsonResponse({ error: '邮箱格式无效' }, 400);
+    }
     await env.DB.prepare(
       `INSERT OR IGNORE INTO subscribers (author_id, email) VALUES (?, ?)`
-    ).bind(author_id, email.trim()).run();
-    return jsonResponse({ success: true, message: '订阅成功' });
+    ).bind(author_id, cleanEmail).run();
+    const mailResult = await sendNotificationEmail(env, {
+      subject: `[xiaowan.uk] 新邮箱订阅: ${cleanEmail}`,
+      text: `收到新的订阅邮箱: ${cleanEmail}`,
+    });
+    return jsonResponse({ success: true, message: '已记录订阅', mail: mailResult });
+  }
+
+  const postCommentsMatch = path.match(/^\/api\/public\/posts\/(\d+)\/comments$/);
+  if (method === 'GET' && postCommentsMatch) {
+    await ensureCommentsTableSafe(env);
+    const { results } = await env.DB.prepare(
+      `SELECT id, post_id, author, content, created_at FROM comments WHERE post_id = ? ORDER BY id DESC LIMIT 100`
+    ).bind(postCommentsMatch[1]).all();
+    return jsonResponse({ comments: results || [] });
+  }
+
+  if (method === 'POST' && path === '/api/public/comments') {
+    await ensureCommentsTableSafe(env);
+    const { post_id, author, content } = await request.json();
+    const cleanContent = String(content || '').trim();
+    const cleanAuthor = String(author || '').trim().slice(0, 32) || '访客';
+    if (!post_id || !cleanContent) {
+      return jsonResponse({ error: '请填写留言内容' }, 400);
+    }
+    const row = await env.DB.prepare(
+      `INSERT INTO comments (post_id, author, content) VALUES (?, ?, ?) RETURNING id, post_id, author, content, created_at`
+    ).bind(post_id, cleanAuthor, cleanContent).first();
+    const mailResult = await sendNotificationEmail(env, {
+      subject: `[xiaowan.uk] 文章 #${post_id} 新留言 (${cleanAuthor})`,
+      text: `文章 ID: ${post_id}\n留言人: ${cleanAuthor}\n内容:\n${cleanContent}`,
+    });
+    return jsonResponse({ success: true, comment: row, mail: mailResult });
   }
 
   if (method === 'POST' && path === '/api/admin/posts/init') {
@@ -445,23 +517,141 @@ async function renderPublicPostPage(env, postId) {
   }
 
   const bodyHtml = renderSimpleMarkdown(post.content_md);
+  const safePostId = Number(post.id);
   const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <title>${escapeHtml(post.title)} - XIAOWAN.UK</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(post.title)} - xiaowan.uk</title>
   <style>
-    body { max-width: 820px; margin: 40px auto; padding: 0 20px; font-family: "Microsoft YaHei", sans-serif; line-height: 1.75; color: #222; }
-    h1 { margin-bottom: 8px; }
-    .meta { color: #666; font-size: 13px; margin-bottom: 24px; }
-    pre { background: #161b22; color: #e6edf3; padding: 12px; border-radius: 4px; overflow-x: auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { max-width: 820px; margin: 32px auto 64px; padding: 0 20px; font-family: "Microsoft YaHei", sans-serif; line-height: 1.75; color: #222; background: #fff; }
+    .top-nav { margin-bottom: 18px; font-size: 13px; }
+    .top-nav a { color: #2b6695; text-decoration: none; }
+    .top-nav a:hover { text-decoration: underline; }
+    h1 { margin-bottom: 8px; font-size: 24px; }
+    .meta { color: #666; font-size: 13px; margin-bottom: 24px; padding-bottom: 12px; border-bottom: 1px solid #e5eef7; }
+    .content p { margin-bottom: 14px; }
+    pre { background: #161b22; color: #e6edf3; padding: 12px; border-radius: 4px; overflow-x: auto; margin: 12px 0; }
     code { font-family: monospace; }
+    .box { margin-top: 28px; padding: 16px; border: 1px solid #d8dfea; background: #f4f7fb; border-radius: 3px; }
+    .box h2 { font-size: 15px; color: #2b547e; margin-bottom: 10px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    input, textarea { width: 100%; padding: 8px 10px; border: 1px solid #b5cce4; border-radius: 2px; background: #fff; color: #222; font-size: 13px; }
+    .row input { flex: 1; min-width: 180px; }
+    textarea { min-height: 80px; resize: vertical; margin-bottom: 8px; }
+    button { padding: 7px 14px; background: #5c8ec6; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-size: 13px; font-weight: bold; }
+    button:hover { background: #4778b0; }
+    .msg { font-size: 12px; color: #2b6695; margin-top: 6px; min-height: 18px; }
+    .comment-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .comment-item { padding: 10px 12px; background: #fff; border: 1px solid #e1e8f0; border-radius: 2px; font-size: 13px; }
+    .comment-head { color: #666; font-size: 12px; margin-bottom: 4px; display: flex; justify-content: space-between; }
   </style>
 </head>
 <body>
+  <div class="top-nav"><a href="/">← 返回 xiaowan.uk 首页</a></div>
   <h1>${escapeHtml(post.title)}</h1>
-  <div class="meta">发布时间: ${escapeHtml(post.created_at)} · 阅读量: ${Number(post.views || 0)}</div>
+  <div class="meta">发布时间: ${escapeHtml(post.created_at)} · 阅读: ${Number(post.views || 0)}</div>
   <div class="content">${bodyHtml}</div>
+
+  <section class="box">
+    <h2>邮件订阅更新</h2>
+    <form class="row" onsubmit="submitSubscribe(event)">
+      <input type="email" id="subEmail" placeholder="输入你的邮箱..." required />
+      <button type="submit">订阅</button>
+    </form>
+    <div class="msg" id="subMsg"></div>
+  </section>
+
+  <section class="box">
+    <h2>留言</h2>
+    <form onsubmit="submitComment(event)">
+      <div class="row">
+        <input type="text" id="cmtAuthor" placeholder="昵称 (可选, 默认访客)" maxlength="32" />
+      </div>
+      <textarea id="cmtContent" placeholder="写下你的想法或问题..." required></textarea>
+      <button type="submit">提交留言</button>
+    </form>
+    <div class="msg" id="cmtMsg"></div>
+    <div class="comment-list" id="commentList"></div>
+  </section>
+
+  <script>
+    const POST_ID = ${safePostId};
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function submitSubscribe(e) {
+      e.preventDefault();
+      const emailEl = document.getElementById('subEmail');
+      const msgEl = document.getElementById('subMsg');
+      const email = emailEl.value.trim();
+      const res = await fetch('/api/public/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, author_id: 1 })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        emailEl.value = '';
+        msgEl.textContent = data.message || '已记录订阅';
+      } else {
+        msgEl.textContent = data.error || '提交失败';
+      }
+    }
+
+    async function loadComments() {
+      const res = await fetch('/api/public/posts/' + POST_ID + '/comments');
+      const data = await res.json();
+      const box = document.getElementById('commentList');
+      const list = data.comments || [];
+      if (!list.length) {
+        box.innerHTML = '<div style="color:#777;font-size:12px;">暂无留言</div>';
+        return;
+      }
+      box.innerHTML = list.map((c) => (
+        '<div class="comment-item">' +
+          '<div class="comment-head"><span><strong>' + esc(c.author) + '</strong></span><span>' + esc(c.created_at || '') + '</span></div>' +
+          '<div>' + esc(c.content) + '</div>' +
+        '</div>'
+      )).join('');
+    }
+
+    async function submitComment(e) {
+      e.preventDefault();
+      const authorEl = document.getElementById('cmtAuthor');
+      const contentEl = document.getElementById('cmtContent');
+      const msgEl = document.getElementById('cmtMsg');
+      const content = contentEl.value.trim();
+      if (!content) return;
+      const res = await fetch('/api/public/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          post_id: POST_ID,
+          author: authorEl.value.trim(),
+          content
+        })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        contentEl.value = '';
+        msgEl.textContent = '留言已提交';
+        await loadComments();
+      } else {
+        msgEl.textContent = data.error || '提交失败';
+      }
+    }
+
+    loadComments();
+  </script>
 </body>
 </html>`;
 
