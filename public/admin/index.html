@@ -316,15 +316,32 @@
       }
     });
 
+    // 围栏已存在时，删掉一个 ` 再补齐不再生成多余的 `` 行，也不再弹浮层
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
         const val = vditor.getValue();
         const lines = val.split('\n');
+        const fenceIndices = lines
+          .map((l, i) => (/^```/.test(l.trim()) ? i : -1))
+          .filter((i) => i >= 0);
+
+        if (fenceIndices.length >= 2) {
+          picker.style.display = 'none';
+          const firstIdx = fenceIndices[0];
+          const lastIdx = fenceIndices[fenceIndices.length - 1];
+          const cleaned = lines.filter((l, i) => {
+            if (i <= firstIdx || i >= lastIdx) return true;
+            return l.trim() !== '``';
+          });
+          if (cleaned.length !== lines.length) {
+            vditor.setValue(cleaned.join('\n'));
+          }
+          return;
+        }
+
         const hasBareLine = lines.some((l) => l.trim() === '```');
         const hasLangFence = lines.some((l) => /^```[A-Za-z0-9_-]+/.test(l.trim()));
-        const fenceCount = lines.filter((l) => /^```/.test(l.trim())).length;
-
-        if (hasBareLine && !hasLangFence && fenceCount === 1) {
+        if (hasBareLine && !hasLangFence && fenceIndices.length === 1) {
           showLangPicker();
         } else {
           picker.style.display = 'none';
@@ -363,7 +380,7 @@
       if (/[~`*_#\[\]]/.test(normalized)) {
         e.preventDefault();
         e.stopPropagation();
-        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
+        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]\vert{}[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
         if (looksLikeShell) {
           vditor.insertValue('\n```shell\n' + normalized + '\n```\n');
         } else {
@@ -554,6 +571,7 @@
 </script>
 </body>
 </html>
+
 
 
 
