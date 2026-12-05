@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <title>XIAOWAN.UK · 随笔与技术笔记</title>
-  <link rel="stylesheet" href="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css)" />
-  <script src="[https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js](https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js)"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.css" />
+  <script src="https://cdn.jsdelivr.net/npm/vditor@3.10.4/dist/index.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
     body { background: #fff; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
@@ -31,7 +31,7 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 编写区纯白底，预览区浅蓝灰底，仅留实时预览 */
+    /* 编写区纯白底, 预览区浅蓝灰底, 仅留实时预览 */
     .vditor-sv .vditor-sv__edit {
       background-color: #ffffff !important;
       border-right: 2px solid #5c8ec6 !important;
@@ -62,7 +62,7 @@
       border-top: 3px solid #5c8ec6 !important;
     }
 
-    /* 加深代码块底色与边框，清晰区分开始与结尾 */
+    /* 加深代码块底色与边框, 清晰区分开始与结尾 */
     .vditor-sv .vditor-sv__marker--pre,
     .vditor-sv pre.vditor-sv__pre,
     .vditor-ir pre.vditor-ir__marker--pre,
@@ -316,7 +316,6 @@
       }
     });
 
-    // 已有闭合围栏或已有 ```<lang> 时，删掉一个 ` 再补齐不再弹浮层也不多出围栏
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
         const val = vditor.getValue();
@@ -364,7 +363,7 @@
       if (/[~`*_#\[\]]/.test(normalized)) {
         e.preventDefault();
         e.stopPropagation();
-        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]\vert{}[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
+        const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
         if (looksLikeShell) {
           vditor.insertValue('\n```shell\n' + normalized + '\n```\n');
         } else {
@@ -527,7 +526,7 @@
   }
 
   async function deletePost(id, hard) {
-    if (!confirm(hard ? '彻底删除将同步清理 R2 中该文档截图，确认？' : '移入回收站？')) return;
+    if (!confirm(hard ? '彻底删除将同步清理 R2 中该文档截图, 确认?' : '移入回收站?')) return;
     await fetch(`/api/admin/posts/${id}?hard=${hard}`, { method: 'DELETE' });
     loadPostList(hard ? 'trash' : 'published');
   }
@@ -555,5 +554,6 @@
 </script>
 </body>
 </html>
+
 
 
