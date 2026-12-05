@@ -195,27 +195,49 @@ async function handleApi(request, env, reqUrl) {
   }
 
   if (method === 'POST' && path === '/api/admin/upload-url') {
-    const { post_id, ext = 'webp' } = await request.json();
+    const { post_id, ext = 'webp', contentType } = await request.json();
     if (!post_id) return jsonResponse({ error: '缺少 post_id' }, 400);
 
-    const r2Key = `u${userId}/post_${post_id}/${Date.now()}.${ext}`;
+    const safeExt = String(ext || 'webp').replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'webp';
+    const r2Key = `u${userId}/post_${post_id}/${Date.now()}.${safeExt}`;
     const publicDomain = (env.R2_PUBLIC_DOMAIN || '').replace(/\/+$/, '');
-    const publicUrl = `${publicDomain}/${r2Key}`;
+    const publicUrl = publicDomain ? `${publicDomain}/${r2Key}` : `${reqUrl.origin}/api/public/media/${r2Key}`;
     const bucketName = env.R2_BUCKET_NAME || 'blog-media';
 
-    const uploadUrl = await createPresignedPutUrl({
-      endpoint: env.R2_ENDPOINT,
-      bucket: bucketName,
-      key: r2Key,
-      accessKeyId: env.R2_ACCESS_KEY_ID,
-      secretKey: env.R2_SECRET_ACCESS_KEY,
-    });
+    let uploadUrl;
+    if (env.R2_ENDPOINT && env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY) {
+      uploadUrl = await createPresignedPutUrl({
+        endpoint: env.R2_ENDPOINT,
+        bucket: bucketName,
+        key: r2Key,
+        accessKeyId: env.R2_ACCESS_KEY_ID,
+        secretKey: env.R2_SECRET_ACCESS_KEY,
+      });
+    } else {
+      const targetUrl = new URL('/api/admin/upload', reqUrl.origin);
+      targetUrl.searchParams.set('key', r2Key);
+      if (contentType) targetUrl.searchParams.set('type', contentType);
+      uploadUrl = targetUrl.toString();
+    }
 
     await env.DB.prepare(
       `INSERT INTO post_media (user_id, post_id, r2_key, public_url) VALUES (?, ?, ?, ?)`
     ).bind(userId, post_id, r2Key, publicUrl).run();
 
     return jsonResponse({ uploadUrl, publicUrl, r2Key });
+  }
+
+  if (method === 'PUT' && path === '/api/admin/upload') {
+    const key = reqUrl.searchParams.get('key');
+    if (!key) return jsonResponse({ error: '缺少 key' }, 400);
+    if (!env.BUCKET) return jsonResponse({ error: '未绑定 BUCKET' }, 500);
+    if (!request.body) return jsonResponse({ error: '上传内容为空' }, 400);
+
+    const type = reqUrl.searchParams.get('type') || request.headers.get('Content-Type') || 'application/octet-stream';
+    await env.BUCKET.put(key, request.body, {
+      httpMetadata: { contentType: type },
+    });
+    return jsonResponse({ success: true, key });
   }
 
   return jsonResponse({ error: 'Not Found' }, 404);
