@@ -210,7 +210,7 @@
   let vditor;
   let currentPostId = null;
   let currentPostType = 'essay';
-  const MAX_MEDIA_BYTES = 3 * 1024 * 1024 * 1024; // 3GB
+  const MAX_IMAGE_BYTES = 20 * 1024 * 1024; // 单张图片上限 20MB
 
   const typeLabelMap = {
     essay: '随笔',
@@ -252,6 +252,25 @@
     window.addEventListener('resize', adjustVditorHeightByWindow);
   };
 
+  async function isValidImageHeader(file) {
+    const buf = await file.slice(0, 16).arrayBuffer();
+    const b = new Uint8Array(buf);
+    if (b.length < 4) return false;
+    // PNG: 89 50 4E 47
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return true;
+    // JPEG: FF D8 FF
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return true;
+    // GIF: GIF87a / GIF89a
+    if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return true;
+    // WEBP: RIFF....WEBP
+    if (
+      b.length >= 12 &&
+      b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+    ) return true;
+    return false;
+  }
+
   function initVditor() {
     vditor = new Vditor('vditor', {
       height: 520,
@@ -265,39 +284,30 @@
         adjustVditorHeightByWindow();
       },
       upload: {
-        accept: 'image/*,video/*,audio/*,.mp4,.webm,.mov,.mkv,.avi,.mp3,.wav,.ogg,.m4a',
-        max: MAX_MEDIA_BYTES,
+        accept: 'image/*,.png,.jpg,.jpeg,.webp,.gif',
+        max: MAX_IMAGE_BYTES,
         handler: async (files) => {
           for (const file of files) {
-            if (file.size > MAX_MEDIA_BYTES) {
-              alert(`文件超过 3GB 限制: ${file.name}`);
+            if (!file.type || !file.type.startsWith('image/')) {
+              alert(`已移除非图片上传, 仅允许图片文件: ${file.name || '未知文件'}`);
               continue;
             }
-
-            if (file.type && file.type.startsWith('image/')) {
-              const cleanBlob = await stripExifKeepQuality(file);
-              if (!cleanBlob) continue;
-              const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
-              if (url) vditor.insertValue(`\n![截图](${url})\n`);
+            if (file.size > MAX_IMAGE_BYTES) {
+              alert(`图片超过 20MB 限制: ${file.name}`);
               continue;
             }
-
-            const extMatch = (file.name || '').match(/\.([A-Za-z0-9]+)$/);
-            const isAudio = (file.type && file.type.startsWith('audio/')) || /\.(webm|ogg|mp3|wav|m4a)$/i.test(file.name || '');
-            const isVideo = (file.type && file.type.startsWith('video/')) || /\.(mp4|webm|mov|mkv|avi)$/i.test(file.name || '');
-            const ext = extMatch ? extMatch[1].toLowerCase() : (isAudio ? 'webm' : 'mp4');
-            const mime = file.type || (isAudio ? `audio/${ext}` : `video/${ext}`);
-
-            const url = await uploadToR2Direct(file, ext, mime);
-            if (!url) continue;
-
-            if (isAudio) {
-              vditor.insertValue(`\n<audio controls src="${url}"></audio>\n`);
-            } else if (isVideo) {
-              vditor.insertValue(`\n[视频](${url})\n`);
-            } else {
-              vditor.insertValue(`\n[${file.name || '附件'}](${url})\n`);
+            const magicOk = await isValidImageHeader(file);
+            if (!magicOk) {
+              alert(`图片文件头检测未通过, 已拦截: ${file.name}`);
+              continue;
             }
+            const cleanBlob = await stripExifKeepQuality(file);
+            if (!cleanBlob) {
+              alert(`图片解码或安全重绘失败, 已拦截: ${file.name}`);
+              continue;
+            }
+            const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
+            if (url) vditor.insertValue(`\n![截图](${url})\n`);
           }
           return null;
         }
@@ -435,9 +445,16 @@
       const objectUrl = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
         const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth || img.width;
-        canvas.height = img.naturalHeight || img.height;
+        canvas.width = w;
+        canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
         URL.revokeObjectURL(objectUrl);
@@ -474,7 +491,8 @@
       body: blob
     });
     if (!putRes.ok) {
-      alert(`上传文件失败 (状态码: ${putRes.status})`);
+      const errData = await putRes.json().catch(() => ({}));
+      alert(errData.error || `上传文件失败 (状态码: ${putRes.status})`);
       return null;
     }
     return publicUrl;
@@ -600,6 +618,3 @@
 </script>
 </body>
 </html>
-
-
-
