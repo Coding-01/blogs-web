@@ -182,21 +182,29 @@ async function cleanupUnusedPostMedia(env, userId, postId, contentMd) {
   }
 }
 
-async function cleanupDraftsAndTrashRedundancy(env, userId, currentPostId, publishedTitle, status) {
+async function cleanupPublishedRelatedDraftsAndTrash(env, userId, currentPostId, publishedTitle, status) {
   if (!env.DB) return;
 
-  // 1. 发布时删掉同标题的旧草稿
   const cleanTitle = String(publishedTitle || '').trim();
   if (status === 'published' && cleanTitle) {
+    // 清理草稿箱中与已发布文章同标题的草稿
     const { results: dupDrafts } = await env.DB.prepare(
       `SELECT id FROM posts WHERE user_id = ? AND status = 'draft' AND id != ? AND trim(title) = ?`
     ).bind(userId, currentPostId || 0, cleanTitle).all();
     for (const d of dupDrafts || []) {
       await deletePostAndMedia(env, userId, d.id);
     }
+
+    // 清理回收站中与已发布文章同标题的冗余文章及对应媒体
+    const { results: dupTrash } = await env.DB.prepare(
+      `SELECT id FROM posts WHERE user_id = ? AND status = 'trash' AND id != ? AND trim(title) = ?`
+    ).bind(userId, currentPostId || 0, cleanTitle).all();
+    for (const t of dupTrash || []) {
+      await deletePostAndMedia(env, userId, t.id);
+    }
   }
 
-  // 2. 清理草稿箱中的空草稿（排除当前正在编辑的文章）
+  // 清理草稿箱中的空草稿与草稿未引用图片
   const { results: drafts } = await env.DB.prepare(
     `SELECT id, title, content_md FROM posts WHERE user_id = ? AND status = 'draft' AND id != ?`
   ).bind(userId, currentPostId || 0).all();
@@ -211,7 +219,7 @@ async function cleanupDraftsAndTrashRedundancy(env, userId, currentPostId, publi
     }
   }
 
-  // 3. 清理回收站中未被正引用的无用 R2 图片
+  // 清理回收站中未被正引用的无用 R2 图片与孤立媒体记录
   const { results: trashed } = await env.DB.prepare(
     `SELECT id, content_md FROM posts WHERE user_id = ? AND status = 'trash'`
   ).bind(userId).all();
@@ -306,7 +314,7 @@ async function handleApi(request, env, reqUrl) {
       savedId = row.id;
       await cleanupUnusedPostMedia(env, userId, savedId, content_md);
     }
-    await cleanupDraftsAndTrashRedundancy(env, userId, savedId, title, targetStatus);
+    await cleanupPublishedRelatedDraftsAndTrash(env, userId, savedId, title, targetStatus);
     return jsonResponse({ success: true, id: savedId });
   }
 
