@@ -13,7 +13,7 @@
     .top-tabs { display: flex; background: #e5eef7; padding: 6px 20px 0 180px; border-bottom: 2px solid #5c8ec6; gap: 4px; flex-shrink: 0; }
     .tab { padding: 6px 14px; background: #d4e3f3; border: 1px solid #b5cce4; border-bottom: none; border-radius: 3px 3px 0 0; cursor: pointer; color: #2b547e; }
     .tab.active { background: #5c8ec6; color: #fff; font-weight: bold; }
-    .container { display: flex; flex: 1; min-height: calc(100vh - 85px); }
+    .container { display: flex; min-height: calc(100vh - 85px); flex: 1; }
     .sidebar { width: 170px; background: #f4f7fb; border-right: 1px solid #d8dfea; padding: 10px 0; flex-shrink: 0; }
     .side-title { background: #6d96c7; color: #fff; padding: 5px 12px; font-weight: bold; margin-bottom: 6px; }
     .side-item { padding: 6px 16px; cursor: pointer; color: #2b547e; display: block; text-decoration: none; }
@@ -31,7 +31,7 @@
     th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; }
     th { background: #f4f7fb; color: #2b547e; }
 
-    /* 编写区与预览区颜色明显区分，预览区仅作实时预览 */
+    /* 编写区纯白底，预览区浅蓝灰底，预览仅作实时预览 */
     .vditor-sv .vditor-sv__edit {
       background-color: #ffffff !important;
       border-right: 2px solid #5c8ec6 !important;
@@ -220,10 +220,11 @@
 
   function updatePanelHeader() {
     const label = typeLabelMap[currentPostType] || '随笔';
-    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...'; document.getElementById('panelTitle').innerHTML = `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
+    const idText = currentPostId ? `post_${currentPostId}` : '初始化中...';
+    document.getElementById('panelTitle').innerHTML =
+      `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
   }
 
-  // 按窗口高度动态调整编辑器高度，缩放页面时让底部“个人分类”随页面适配显示
   function adjustVditorHeightByWindow() {
     if (!vditor || typeof vditor.setHeight !== 'function') return;
     const h = Math.max(220, Math.min(520, window.innerHeight - 365));
@@ -251,7 +252,31 @@
             const cleanBlob = await openMaskEditor(file);
             if (!cleanBlob) continue;
             const url = await uploadToR2Direct(cleanBlob);
-            if (url) vditor.insertValue(`\n![截图](${url})\n`); } return null; } } }); }  function setupCodeBlockHelpers() { const picker = document.getElementById('langPicker'); const editorRoot = document.getElementById('vditor');  function getCaretPos() { const sel = window.getSelection(); if (!sel \vert{}\vert{} !sel.rangeCount) return { x: 220, y: 260 }; const rect = sel.getRangeAt(0).getBoundingClientRect(); return { x: rect.left \vert{}\vert{} 220, y: (rect.bottom \vert{}\vert{} 260) + 6 }; }  function showLangPicker() { const pos = getCaretPos(); picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
+            if (url) vditor.insertValue(`\n![截图](${url})\n`);
+          }
+          return null;
+        }
+      }
+    });
+  }
+
+  function setupCodeBlockHelpers() {
+    const picker = document.getElementById('langPicker');
+    const editorRoot = document.getElementById('vditor');
+
+    function getCaretPos() {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return { x: 220, y: 260 };
+      const rect = sel.getRangeAt(0).getBoundingClientRect();
+      return {
+        x: rect.left || 220,
+        y: (rect.bottom || 260) + 6
+      };
+    }
+
+    function showLangPicker() {
+      const pos = getCaretPos();
+      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
       picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
       picker.style.display = 'flex';
     }
@@ -262,7 +287,7 @@
       const lines = raw.split('\n');
       const idx = lines.findIndex((l) => l.trim() === '```');
       if (idx !== -1) {
-        lines[idx] = `\`\`\`${lang}`;
+        lines[idx] = '```' + lang;
         vditor.setValue(lines.join('\n'));
       }
       vditor.focus();
@@ -274,7 +299,6 @@
       }
     });
 
-    // 判断当前行如果是 ``` 且正文里已存在闭合围栏或已有 ```<lang>，不再弹语言浮层也不再生成第二对围栏
     editorRoot.addEventListener('keyup', (e) => {
       if (e.key === '`' || e.key === ' ') {
         const val = vditor.getValue();
@@ -324,7 +348,7 @@
         e.stopPropagation();
         const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
         if (looksLikeShell) {
-          vditor.insertValue(`\n\`\`\`shell\n${normalized}\n\`\`\`\n`);
+          vditor.insertValue('\n```shell\n' + normalized + '\n```\n');
         } else {
           vditor.insertValue(normalized);
         }
@@ -511,3 +535,4 @@
 </script>
 </body>
 </html>
+
