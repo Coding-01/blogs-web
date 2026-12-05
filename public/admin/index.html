@@ -241,6 +241,7 @@
   let isPublishedState = false;
   let autoSaveTimer = null;
   let saveQueue = Promise.resolve();
+  let isApplyingRoute = false;
   const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
   const AUTO_SAVE_INTERVAL_MS = 60 * 1000;
 
@@ -285,7 +286,6 @@
     return saveQueue;
   }
 
-  // 点击“保存”或按 Ctrl+S: 直接保存到网页端(服务端), 留在当前编辑页不跳走
   function saveCurrentEditor() {
     const editorVisible = document.getElementById('editorView').style.display !== 'none';
     if (!editorVisible) return Promise.resolve(null);
@@ -324,11 +324,14 @@
     return {
       view: params.get('view') || 'editor',
       status: params.get('status') || 'published',
-      catId: params.get('catId') || ''
+      catId: params.get('catId') || '',
+      postId: params.get('postId') || '',
+      type: params.get('type') || 'essay'
     };
   }
 
   function setAdminHash(paramsObj) {
+    if (isApplyingRoute) return;
     const params = new URLSearchParams(paramsObj);
     const nextHash = `#${params.toString()}`;
     if (window.location.hash !== nextHash) {
@@ -336,7 +339,44 @@
     }
   }
 
-  // 拦截浏览器 Ctrl+S / Cmd+S 保存本地网页, 改为保存到当前网页端(服务端)
+  async function applyRouteFromHash() {
+    if (isApplyingRoute) return;
+    isApplyingRoute = true;
+    try {
+      const route = parseAdminHash();
+      if (route.view === 'subscribers') {
+        await openSubscribersView({ skipHash: true });
+      } else if (route.view === 'list') {
+        switchListTab(route.status);
+        await openListView(route.status, { skipHash: true });
+      } else if (route.view === 'category' && route.catId) {
+        const matched = cachedCategories.find((c) => String(c.id) === String(route.catId));
+        await openCategoryView(route.catId, matched ? matched.name : '未分类', { skipHash: true });
+      } else if (route.view === 'editor' && route.postId) {
+        await editPost(route.postId, { skipHash: true });
+      } else {
+        currentPostType = typeLabelMap[route.type] ? route.type : 'essay';
+        currentFilterCategoryId = null;
+        currentFilterCategoryName = '';
+        document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+        document.querySelectorAll('.tab').forEach((t) => {
+          t.classList.toggle('active', t.textContent.trim() === (typeLabelMap[currentPostType] || '随笔'));
+        });
+        document.getElementById('editorView').style.display = 'block';
+        document.getElementById('listView').style.display = 'none';
+        updatePanelHeader();
+        await initDraftSessionOnly();
+        adjustVditorHeightByWindow();
+      }
+    } finally {
+      isApplyingRoute = false;
+    }
+  }
+
+  window.addEventListener('hashchange', () => {
+    applyRouteFromHash();
+  });
+
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's') {
       const editorVisible = document.getElementById('editorView').style.display !== 'none';
@@ -355,18 +395,7 @@
     setTimeout(adjustVditorHeightByWindow, 100);
     window.addEventListener('resize', adjustVditorHeightByWindow);
 
-    const route = parseAdminHash();
-    if (route.view === 'subscribers') {
-      await openSubscribersView({ skipHash: true });
-    } else if (route.view === 'list') {
-      switchListTab(route.status);
-      await openListView(route.status, { skipHash: true });
-    } else if (route.view === 'category' && route.catId) {
-      const matched = cachedCategories.find((c) => String(c.id) === String(route.catId));
-      await openCategoryView(route.catId, matched ? matched.name : '未分类', { skipHash: true });
-    } else {
-      await initDraftSessionOnly();
-    }
+    await applyRouteFromHash();
     startAutoSaveLoop();
   };
 
@@ -985,12 +1014,15 @@
     renderPostRows(posts, 'published');
   }
 
-  async function editPost(id) {
-    setAdminHash({ view: 'editor', postId: id });
+  async function editPost(id, opts = {}) {
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'editor', postId: id });
+    }
     const res = await fetch(`/api/admin/posts/${id}`, {
       headers: getAdminHeaders()
     });
     const { post } = await res.json();
+    if (!post) return;
     currentPostId = post.id;
     currentPostType = post.post_type || 'essay';
     isPublishedState = post.status === 'published';

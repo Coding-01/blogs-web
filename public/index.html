@@ -194,7 +194,7 @@
 </head>
 <body>
   <div class="header">
-    <a class="site-title" href="/">xiaowan.uk</a>
+    <a class="site-title" href="#cat=0" onclick="selectCategory('0'); return false;">xiaowan.uk</a>
     <div class="theme-switch" role="group" aria-label="背景切换">
       <button type="button" class="theme-btn active" id="btnLight" onclick="setTheme('light')">纯白背景</button>
       <button type="button" class="theme-btn" id="btnDark" onclick="setTheme('dark')">黑色背景</button>
@@ -244,21 +244,42 @@
       setTheme(readSavedTheme());
     }
 
+    function getCatFromLocation() {
+      const rawHash = (window.location.hash || '').replace(/^#/, '');
+      if (rawHash) {
+        const hp = new URLSearchParams(rawHash);
+        const hCat = hp.get('cat');
+        if (hCat !== null && hCat !== '') return hCat;
+      }
+      const qp = new URLSearchParams(window.location.search || '');
+      const qCat = qp.get('cat');
+      if (qCat !== null && qCat !== '') return qCat;
+      return '0';
+    }
+
+    function setCatHash(cat) {
+      const nextHash = `#cat=${encodeURIComponent(cat || '0')}`;
+      if (window.location.hash !== nextHash) {
+        window.location.hash = nextHash;
+      }
+    }
+
     async function loadCategories() {
       const res = await fetch('/api/public/categories');
       const data = await res.json();
       const box = document.getElementById('categoryList');
-      const allCls = activeCat === '0' ? 'cat-item active' : 'cat-item';
-      let html = `<a class="${allCls}" onclick="selectCategory('0')">全部</a>`;
+      const allCls = String(activeCat) === '0' ? 'cat-item active' : 'cat-item';
+      let html = `<a class="${allCls}" href="#cat=0" onclick="selectCategory('0'); return false;">全部</a>`;
       (data.categories || []).forEach((c) => {
         const cls = String(activeCat) === String(c.id) ? 'cat-item active' : 'cat-item';
-        html += `<a class="${cls}" onclick="selectCategory('${c.id}')">${c.name} (${c.count})</a>`;
+        html += `<a class="${cls}" href="#cat=${c.id}" onclick="selectCategory('${c.id}'); return false;">${c.name} (${c.count})</a>`;
       });
       box.innerHTML = html;
     }
 
     async function loadPosts(cat = '0') {
-      const query = cat && cat !== '0' ? `?cat=${encodeURIComponent(cat)}` : ''; const res = await fetch(`/api/public/posts${query}`);
+      const query = cat && cat !== '0' ? `?cat=${encodeURIComponent(cat)}` : '';
+      const res = await fetch(`/api/public/posts${query}`);
       const data = await res.json();
       const list = document.getElementById('postList');
       list.innerHTML = (data.posts || []).map((p) => `
@@ -272,16 +293,26 @@
       `).join('');
     }
 
-    async function selectCategory(cat) {
-      activeCat = cat;
+    async function syncFromLocation() {
+      activeCat = getCatFromLocation();
       await loadCategories();
-      await loadPosts(cat);
+      await loadPosts(activeCat);
     }
+
+    async function selectCategory(cat) {
+      activeCat = String(cat || '0');
+      setCatHash(activeCat);
+      await loadCategories();
+      await loadPosts(activeCat);
+    }
+
+    window.addEventListener('hashchange', () => {
+      syncFromLocation();
+    });
 
     window.onload = async () => {
       initTheme();
-      await loadCategories();
-      await loadPosts('0');
+      await syncFromLocation();
     };
   </script>
 </body>
