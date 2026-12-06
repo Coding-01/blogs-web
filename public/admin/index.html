@@ -1097,6 +1097,35 @@
     adjustVditorHeightByWindow();
   }
 
+  function autoCloseFenceOnCurrentLine(ta, triggerChar) {
+    if (!ta) return false;
+    const pos = ta.selectionStart ?? 0;
+    const val = ta.value;
+    const lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+    const lineText = val.slice(lineStart, pos);
+
+    if (lineText !== '```') return false;
+
+    const beforeLines = val.slice(0, lineStart).split('\n');
+    const fenceCountBefore = beforeLines.filter((l) => /^```/.test(l.trim())).length;
+    if (fenceCountBefore % 2 === 1) return false;
+
+    const rest = val.slice(pos);
+    const afterHasClosing = rest.split('\n').some((l) => /^```\s*$/.test(l.trim()));
+    if (afterHasClosing) return false;
+
+    const openHeader = triggerChar === ' ' ? '```shell ' : '```shell';
+    const tail = triggerChar === ' ' ? '\n\n```' : '\n\n```';
+    const next = val.slice(0, lineStart) + openHeader + tail + rest;
+    ta.value = next;
+    markdownSource = next;
+    const cursorPos = lineStart + openHeader.length + 1;
+    ta.selectionStart = ta.selectionEnd = cursorPos;
+    updateSourceLineNumbers();
+    if (editorMode === 'preview') renderPreviewDocument();
+    return true;
+  }
+
   function handleSourceInput() {
     const ta = document.getElementById('sourceTextarea');
     markdownSource = ta ? ta.value : '';
@@ -1107,6 +1136,13 @@
   }
 
   function handleSourceKeyDown(e) {
+    const ta = document.getElementById('sourceTextarea');
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (autoCloseFenceOnCurrentLine(ta, e.key)) {
+        e.preventDefault();
+        return;
+      }
+    }
     if (e.key === 'Escape') {
       const shell = document.getElementById('cnblogsEditorShell');
       if (shell && shell.classList.contains('fullscreen')) {
