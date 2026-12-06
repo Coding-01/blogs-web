@@ -1,0 +1,2345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>xiaowan.uk · 随笔与技术笔记</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; font-size: 13px; }
+    body { background: #fff; color: #333; min-height: 100vh; display: flex; flex-direction: column; }
+    .header { height: 50px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8dfea; flex-shrink: 0; }
+    .logo { font-size: 19px; font-weight: bold; color: #2b6695; letter-spacing: 0.5px; }
+    .top-tabs { display: flex; background: #e5eef7; padding: 6px 20px 0 180px; border-bottom: 2px solid #5c8ec6; gap: 4px; flex-shrink: 0; }
+    .tab { padding: 6px 14px; background: #d4e3f3; border: 1px solid #b5cce4; border-bottom: none; border-radius: 3px 3px 0 0; cursor: pointer; color: #2b547e; }
+    .tab.active { background: #5c8ec6; color: #fff; font-weight: bold; }
+    .container { display: flex; min-height: calc(100vh - 85px); flex: 1; }
+    .sidebar { width: 180px; background: #f4f7fb; border-right: 1px solid #d8dfea; padding: 10px 0; flex-shrink: 0; }
+    .side-title { background: #6d96c7; color: #fff; padding: 5px 12px; font-weight: bold; margin-bottom: 6px; }
+    .side-item { padding: 6px 14px; cursor: pointer; color: #2b547e; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-decoration: none; }
+    .side-item:hover { background: #e5eef7; text-decoration: underline; }
+    .side-item.active-cat { background: #dbe9f8; font-weight: bold; }
+    .alert-badge { display: none; align-items: center; gap: 4px; background: #d9534f; color: #fff; font-size: 11px; font-weight: bold; padding: 1px 6px; border-radius: 10px; line-height: 1.3; text-decoration: none !important; }
+    .alert-badge.has-unread { display: inline-flex; }
+    .alert-dot { width: 6px; height: 6px; border-radius: 50%; background: #fff; display: inline-block; }
+    .row-new-tag { display: inline-block; background: #d9534f; color: #fff; font-size: 11px; padding: 1px 5px; border-radius: 2px; margin-left: 6px; font-weight: bold; }
+    .main { flex: 1; padding: 15px 20px; position: relative; min-width: 0; }
+    .panel-bar { background: #e5eef7; padding: 6px 12px; font-weight: bold; color: #2b547e; border: 1px solid #c8d9ec; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .batch-bar { display: none; align-items: center; gap: 10px; margin-bottom: 10px; padding: 8px 12px; background: #f4f7fb; border: 1px solid #d8dfea; border-radius: 2px; flex-wrap: wrap; }
+    .batch-bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: bold; color: #2b547e; }
+    .form-group { margin-bottom: 12px; position: relative; }
+    .form-label { display: block; margin-bottom: 5px; font-weight: bold; }
+    input[type="text"], select { width: 100%; padding: 7px 10px; border: 1px solid #b5cce4; border-radius: 2px; outline: none; }
+    input[type="checkbox"] { cursor: pointer; }
+    .btn { padding: 7px 18px; background: #5c8ec6; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-weight: bold; margin-right: 8px; }
+    .btn:hover { background: #4778b0; }
+    .btn-save { padding: 7px 18px; background: #2b6695; color: #fff; border: none; border-radius: 2px; cursor: pointer; font-weight: bold; margin-right: 8px; }
+    .btn-save:hover { background: #1f4e78; }
+    .btn-secondary { background: #eef3f8; color: #333; border: 1px solid #b5cce4; }
+    .btn-danger { background: #d9534f; color: #fff; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #e5eef7; padding: 8px 10px; text-align: left; vertical-align: top; }
+    th { background: #f4f7fb; color: #2b547e; }
+    .title-link { color: #1f4e78; text-decoration: none; font-weight: bold; }
+    .title-link:hover { text-decoration: underline; }
+    .publish-banner { background: #eef6ff; border: 1px solid #5c8ec6; padding: 10px 12px; margin-bottom: 12px; border-radius: 3px; display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+
+    /* 博客园样式：内容标题行与右侧“编辑器: Markdown / 自动备份” */
+    .content-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      width: 100%;
+    }
+    .content-header-row .form-label {
+      margin-bottom: 0;
+    }
+    .cnblogs-meta-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    .cnblogs-editor-select {
+      background: #e9eef3;
+      color: #444;
+      border: 1px solid #d5dde6;
+      border-radius: 3px;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      user-select: none;
+    }
+    .cnblogs-editor-select:hover {
+      background: #dfe6ee;
+    }
+    .cnblogs-editor-dropdown {
+      display: none;
+      position: absolute;
+      top: 100%;
+      right: 54px;
+      margin-top: 3px;
+      background: #fff;
+      border: 1px solid #cfd8e3;
+      border-radius: 3px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      z-index: 200;
+      min-width: 128px;
+    }
+    .cnblogs-editor-dropdown.open {
+      display: block;
+    }
+    .cnblogs-dropdown-item {
+      padding: 6px 12px;
+      font-size: 12px;
+      color: #333;
+      cursor: pointer;
+    }
+    .cnblogs-dropdown-item:hover {
+      background: #f0f5fb;
+      color: #2b6695;
+    }
+    .cnblogs-auto-backup-link {
+      color: #2b6695;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .cnblogs-auto-backup-link:hover {
+      text-decoration: underline;
+    }
+
+    /* 博客园样式：编辑器外框、左侧编辑/预览页签、右侧图标工具栏 */
+    .cnblogs-editor-shell {
+      width: 100%;
+      border: 1px solid #d8dfea;
+      border-radius: 4px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .cnblogs-editor-shell.fullscreen {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 9000;
+      border-radius: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .cnblogs-editor-shell.fullscreen .editor-workspace {
+      flex: 1;
+      height: calc(100vh - 39px);
+    }
+    .cnblogs-editor-shell.fullscreen #sourceCodeBox,
+    .cnblogs-editor-shell.fullscreen #renderedViewBox {
+      height: 100% !important;
+    }
+    .cnblogs-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 38px;
+      padding: 0 12px 0 8px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e1e4e8;
+      user-select: none;
+      flex-shrink: 0;
+    }
+    .cnblogs-tabs-left {
+      display: inline-flex;
+      align-items: center;
+      height: 100%;
+      gap: 4px;
+    }
+    .cnblogs-tab-btn {
+      height: 100%;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: #666;
+      font-size: 13px;
+      cursor: pointer;
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cnblogs-tab-btn:hover {
+      color: #222;
+    }
+    .cnblogs-tab-btn.active {
+      color: #2b6695;
+      font-weight: bold;
+    }
+    .cnblogs-tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      bottom: 0;
+      height: 2px;
+      background: #2b6695;
+    }
+    .cnblogs-icons-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+    .cnblogs-icon-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: #555;
+      border-radius: 3px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .cnblogs-icon-btn:hover {
+      background: #e9eef4;
+      color: #1f4e78;
+    }
+    .cnblogs-icon-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 预览模式布局：默认右侧并排，可切换至下方预览 */
+    .editor-workspace {
+      display: flex;
+      gap: 0;
+      width: 100%;
+      align-items: stretch;
+    }
+    .editor-workspace.preview-side {
+      flex-direction: row;
+      gap: 10px;
+      padding: 10px;
+      background: #2b2f33;
+    }
+    .editor-workspace.preview-bottom {
+      flex-direction: column;
+      gap: 10px;
+      padding: 10px;
+      background: #2b2f33;
+    }
+    .editor-primary-pane {
+      flex: 1;
+      min-width: 0;
+      width: 100%;
+    }
+    .editor-workspace.preview-side .editor-primary-pane {
+      width: 50%;
+    }
+    .editor-workspace.preview-bottom .editor-primary-pane {
+      width: 100%;
+    }
+
+    #sourceCodeBox {
+      display: block;
+      width: 100%;
+      background: #363b40;
+      overflow: hidden;
+    }
+    .source-editor-wrap {
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #363b40;
+    }
+    #sourceLineNumbers {
+      width: 56px;
+      min-width: 56px;
+      height: 100%;
+      padding: 16px 10px 16px 0;
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 15px;
+      line-height: 25.5px;
+      color: #7d8590;
+      background: #363b40;
+      border-right: 1px solid #444a50;
+      flex-shrink: 0;
+    }
+    #sourceTextarea {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: auto;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 16px 20px;
+      background: #363b40;
+      color: #c8cfd8;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 15px;
+      line-height: 25.5px;
+      caret-color: #ffffff;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #renderedViewBox {
+      display: none;
+      width: 100%;
+      background: #363b40;
+      overflow: hidden;
+      border: 1px solid #222528;
+      border-radius: 3px;
+      flex-direction: column;
+    }
+    .editor-workspace.preview-side #renderedViewBox {
+      display: flex;
+      width: 50%;
+    }
+    .editor-workspace.preview-bottom #renderedViewBox {
+      display: flex;
+      width: 100%;
+    }
+    .preview-pane-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 12px;
+      background: #22262a;
+      color: #c8cfd8;
+      font-size: 12px;
+      border-bottom: 1px solid #3c4248;
+      flex-shrink: 0;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .preview-pos-switch {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .preview-pos-btn {
+      padding: 2px 8px;
+      font-size: 11px;
+      background: #363b40;
+      color: #c8cfd8;
+      border: 1px solid #4c535b;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+    .preview-pos-btn.active {
+      background: #5c8ec6;
+      border-color: #5c8ec6;
+      color: #fff;
+    }
+
+    /* 左右滑动变色开关：显示目录 */
+    .toc-slide-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: #c8cfd8;
+      font-size: 11px;
+    }
+    .toc-slide-toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .toc-slide-track {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #4b525a;
+      transition: background-color 0.2s ease;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .toc-slide-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e6edf3;
+      transition: transform 0.2s ease;
+    }
+    .toc-slide-toggle input:checked + .toc-slide-track {
+      background: #2ea043;
+    }
+    .toc-slide-toggle input:checked + .toc-slide-track::after {
+      transform: translateX(16px);
+    }
+
+    /* 预览体：左侧大纲栏 + 右侧内容区 */
+    .preview-body-split {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+    .preview-outline-sidebar {
+      display: none;
+      width: 175px;
+      min-width: 150px;
+      max-width: 210px;
+      background: #2b2f33;
+      border-right: 1px solid #3c4248;
+      overflow-y: auto;
+      padding: 10px 8px;
+      flex-shrink: 0;
+    }
+    .preview-outline-sidebar.visible {
+      display: block;
+    }
+    .preview-outline-title {
+      font-size: 11px;
+      font-weight: bold;
+      color: #9aa2ac;
+      padding: 0 6px 8px;
+      border-bottom: 1px solid #3c4248;
+      margin-bottom: 6px;
+    }
+    .preview-outline-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: #c8cfd8;
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 3px 6px;
+      border-radius: 2px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preview-outline-item:hover {
+      background: #363b40;
+      color: #fff;
+    }
+    .preview-toc-inline-box {
+      background: #2b2f33;
+      border: 1px solid #4c535b;
+      border-radius: 3px;
+      padding: 10px 14px;
+      margin: 0 0 18px;
+    }
+    .preview-toc-inline-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: #9aa2ac;
+      margin-bottom: 6px;
+    }
+    .preview-toc-inline-list {
+      list-style: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .preview-toc-inline-list li {
+      margin: 2px 0 !important;
+    }
+    .preview-toc-inline-link {
+      color: #7aa2f7;
+      text-decoration: none;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .preview-toc-inline-link:hover {
+      text-decoration: underline;
+    }
+
+    .preview-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 28px;
+      min-width: 0;
+    }
+
+    .typora-rendered-doc {
+      width: 100%;
+      color: #c8cfd8;
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 16px;
+      line-height: 1.75;
+      outline: none;
+    }
+    .typora-rendered-doc h1 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 36px;
+      font-weight: 600;
+      color: #d8dee9;
+      margin: 10px 0 20px;
+      line-height: 1.35;
+      letter-spacing: 1px;
+    }
+    .typora-rendered-doc h2 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #d8dee9;
+      margin: 22px 0 16px;
+      line-height: 1.4;
+    }
+    .typora-rendered-doc h3, .typora-rendered-doc h4, .typora-rendered-doc h5, .typora-rendered-doc h6 {
+      font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
+      color: #d8dee9;
+      margin: 18px 0 12px;
+      line-height: 1.4;
+    }
+    .typora-rendered-doc p {
+      color: #c8cfd8;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .typora-rendered-doc ul, .typora-rendered-doc ol {
+      margin: 10px 0 14px 24px;
+      color: #c8cfd8;
+    }
+    .typora-rendered-doc li {
+      margin-bottom: 6px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .typora-rendered-doc blockquote {
+      border-left: 3px solid #636b73;
+      padding: 2px 0 2px 16px;
+      margin: 16px 0 16px 24px;
+      color: #9aa2ac;
+    }
+    .typora-rendered-doc blockquote p {
+      color: #9aa2ac;
+      margin-bottom: 0;
+    }
+    .typora-rendered-doc :not(pre) > code {
+      font-family: Consolas, "Courier New", monospace;
+      background: #2b2f33;
+      color: #c8cfd8;
+      padding: 2px 6px;
+      border-radius: 2px;
+      font-size: 0.92em;
+    }
+    .typora-rendered-doc pre {
+      background: #2b2f33;
+      color: #c8cfd8;
+      padding: 14px 18px;
+      border-radius: 2px;
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+    .typora-rendered-doc pre code {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 14px;
+      background: transparent;
+      color: #c8cfd8;
+      padding: 0;
+      display: block;
+      white-space: pre-wrap;
+      word-break: break-word;
+      outline: none;
+    }
+    .typora-rendered-doc table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+      font-size: 14px;
+    }
+    .typora-rendered-doc th, .typora-rendered-doc td {
+      border: 1px solid #4c535b;
+      padding: 8px 10px;
+      text-align: left;
+      color: #c8cfd8;
+    }
+    .typora-rendered-doc th {
+      background: #2b2f33;
+      color: #d8dee9;
+    }
+
+    #langPicker {
+      display: none;
+      position: fixed;
+      z-index: 9998;
+      background: #2b2f33;
+      border: 1px solid #636b73;
+      border-radius: 4px;
+      padding: 6px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+      gap: 5px;
+      flex-wrap: wrap;
+      max-width: 360px;
+    }
+    .lang-chip {
+      background: #363b40;
+      color: #d8dee9;
+      border: 1px solid #4c535b;
+      border-radius: 3px;
+      padding: 3px 9px;
+      cursor: pointer;
+      font-family: monospace;
+      font-size: 12px;
+    }
+    .lang-chip:hover {
+      background: #4c535b;
+      color: #fff;
+    }
+
+    #maskModal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 9999; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; padding: 15px; border-radius: 4px; max-width: 90vw; max-height: 90vh; display: flex; flex-direction: column; gap: 10px; }
+    #maskCanvas { border: 2px solid #5c8ec6; cursor: crosshair; max-width: 80vw; max-height: 70vh; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">xiaowan.uk · 随笔与技术笔记</div>
+  <div><a href="/" target="_blank" style="color:#2b6695;text-decoration:none;">查看前台</a></div>
+</div>
+
+<div class="top-tabs">
+  <div class="tab active" onclick="switchView('editor', 'essay', this)">随笔</div>
+  <div class="tab" onclick="switchView('editor', 'article', this)">文章</div>
+  <div class="tab" onclick="switchView('editor', 'diary', this)">日记</div>
+  <div class="tab" onclick="switchView('list', 'published', this)">已发布</div>
+  <div class="tab" onclick="switchView('list', 'draft', this)">草稿箱</div>
+  <div class="tab" onclick="switchView('list', 'trash', this)">回收站</div>
+</div>
+
+<div class="container">
+  <div class="sidebar">
+    <div class="side-title">内容管理</div>
+    <a class="side-item" onclick="createNewPost()"><span>+ 新建随笔 (.md)</span></a>
+    <a class="side-item" onclick="openListView('draft')"><span>草稿箱</span></a>
+    <a class="side-item" onclick="openListView('trash')"><span>回收站</span></a>
+    <a class="side-item" id="sideSubscribersLink" onclick="openSubscribersView()">
+      <span>订阅列表</span>
+      <span class="alert-badge" id="subUnreadBadge"><span class="alert-dot"></span><span id="subUnreadCount">0</span></span>
+    </a>
+    <a class="side-item" id="sideCommentsLink" onclick="openCommentsView()">
+      <span>留言列表</span>
+      <span class="alert-badge" id="cmtUnreadBadge"><span class="alert-dot"></span><span id="cmtUnreadCount">0</span></span>
+    </a>
+
+    <div class="side-title" style="margin-top:15px;">分类管理</div>
+    <a class="side-item" onclick="addCategory()"><span>+ 新建分类</span></a>
+    <div id="categoryList"></div>
+  </div>
+
+  <div class="main" id="editorView">
+    <div class="panel-bar">
+      <span id="panelTitle">添加随笔 (独立目录: <span id="currentPostIdDisplay">初始化中...</span>)</span>
+      <span id="autoSaveStatus" style="font-weight:normal;color:#4778b0;font-size:12px;">网页端暂存: 每分钟自动草稿 · 支持 Ctrl+S 保存</span>
+    </div>
+    <div class="form-group">
+      <label class="form-label">标题</label>
+      <input type="text" id="postTitle" placeholder="请输入文章标题..." />
+    </div>
+    <div class="form-group">
+      <div class="content-header-row">
+        <label class="form-label">内容</label>
+        <div class="cnblogs-meta-right">
+          <div class="cnblogs-editor-select" id="editorTypeBtn" onclick="toggleEditorTypeDropdown(event)">
+            <span id="editorTypeLabel">编辑器: Markdown</span>
+            <span style="font-size:10px;">▾</span>
+          </div>
+          <div class="cnblogs-editor-dropdown" id="editorTypeDropdown">
+            <div class="cnblogs-dropdown-item" onclick="selectEditorEngine('Markdown')">Markdown (当前)</div>
+            <div class="cnblogs-dropdown-item" onclick="selectEditorEngine('纯文本')">纯文本</div>
+          </div>
+          <a class="cnblogs-auto-backup-link" onclick="triggerManualBackup()">自动备份</a>
+        </div>
+      </div>
+
+      <div class="cnblogs-editor-shell" id="cnblogsEditorShell">
+        <div class="cnblogs-toolbar">
+          <div class="cnblogs-tabs-left">
+            <button type="button" class="cnblogs-tab-btn active" id="tabEditBtn" onclick="setEditorMode('source')">编辑</button>
+            <button type="button" class="cnblogs-tab-btn" id="tabPreviewBtn" onclick="setEditorMode('preview')">预览</button>
+          </div>
+          <div class="cnblogs-icons-right">
+            <!-- 1. 加粗 B -->
+            <button type="button" class="cnblogs-icon-btn" title="加粗" onclick="wrapOrInsertMd('**', '**', '加粗文本')">
+              <span style="font-weight:bold;font-size:14px;font-family:Arial,sans-serif;">B</span>
+            </button>
+            <!-- 2. 链接 -->
+            <button type="button" class="cnblogs-icon-btn" title="链接" onclick="insertMdSnippet('[链接描述](https://)')">
+              <svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+            </button>
+            <!-- 3. 代码块 </> -->
+            <button type="button" class="cnblogs-icon-btn" title="代码块" onclick="insertMdSnippet('\n```shell\n\n```\n')">
+              <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14" y1="4" x2="10" y2="20"/></svg>
+            </button>
+            <!-- 4. 引用 "" -->
+            <button type="button" class="cnblogs-icon-btn" title="引用" onclick="insertMdSnippet('> 引用内容\n')">
+              <svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+            </button>
+            <!-- 5. 表格 -->
+            <button type="button" class="cnblogs-icon-btn" title="表格" onclick="insertMdSnippet('\n| 列1 | 列2 |\n| --- | --- |\n| 内容1 | 内容2 |\n')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="9" x2="12" y2="21"/></svg>
+            </button>
+            <!-- 6. 无序列表 -->
+            <button type="button" class="cnblogs-icon-btn" title="无序列表" onclick="insertMdSnippet('- 列表项\n')">
+              <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+            </button>
+            <!-- 7. 有序列表 -->
+            <button type="button" class="cnblogs-icon-btn" title="有序列表" onclick="insertMdSnippet('1. 列表项\n')">
+              <svg viewBox="0 0 24 24"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+            </button>
+            <!-- 8. 缩进 -->
+            <button type="button" class="cnblogs-icon-btn" title="增加缩进" onclick="insertMdSnippet('  ')">
+              <svg viewBox="0 0 24 24"><polyline points="3 8 7 12 3 16"/><line x1="21" y1="12" x2="11" y2="12"/><line x1="21" y1="6" x2="11" y2="6"/><line x1="21" y1="18" x2="11" y2="18"/></svg>
+            </button>
+            <!-- 9. 任务列表复选框 -->
+            <button type="button" class="cnblogs-icon-btn" title="任务列表" onclick="insertMdSnippet('- [ ] 待办事项\n')">
+              <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            </button>
+            <!-- 10. TeX 公式 -->
+            <button type="button" class="cnblogs-icon-btn" title="TeX 公式" onclick="insertMdSnippet('\n$$\nE = mc^2\n$$\n')" style="width:auto;padding:0 5px;">
+              <span style="font-family:Georgia,serif;font-size:12px;letter-spacing:-0.3px;">T<sub style="font-size:10px;">E</sub>X</span>
+            </button>
+            <!-- 11. 分栏/大纲 -->
+            <button type="button" class="cnblogs-icon-btn" title="插入二级标题" onclick="insertMdSnippet('\n## 标题\n')">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="13" y1="8" x2="18" y2="8"/><line x1="13" y1="12" x2="18" y2="12"/></svg>
+            </button>
+            <!-- 12. 保存草稿 -->
+            <button type="button" class="cnblogs-icon-btn" title="保存当前内容 (Ctrl+S)" onclick="saveCurrentEditor()">
+              <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            </button>
+            <!-- 13. 全屏编辑 -->
+            <button type="button" class="cnblogs-icon-btn" title="全屏切换" onclick="toggleEditorFullscreen()">
+              <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            </button>
+            <!-- 14. 插入图片 -->
+            <button type="button" class="cnblogs-icon-btn" title="选择或粘贴图片上传" onclick="triggerImageFilePicker()">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <input type="file" id="hiddenImageInput" accept="image/*" style="display:none;" onchange="handleImageFileSelected(event)" />
+
+        <div class="editor-workspace" id="editorWorkspace">
+          <div class="editor-primary-pane">
+            <div id="sourceCodeBox">
+              <div class="source-editor-wrap">
+                <div id="sourceLineNumbers">1</div>
+                <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)" onscroll="syncSourceLineNumbersScroll()"></textarea>
+              </div>
+            </div>
+          </div>
+          <div id="renderedViewBox">
+            <div class="preview-pane-bar">
+              <span>实时预览</span>
+              <div class="preview-pos-switch">
+                <label class="toc-slide-toggle" title="打开后识别所有 # 标题并显示目录">
+                  <input type="checkbox" id="tocEnabledSwitch" onchange="toggleTocEnabled(this.checked)" />
+                  <span class="toc-slide-track"></span>
+                  <span>显示目录</span>
+                </label>
+                <button type="button" class="preview-pos-btn" id="btnSyncCursor" onclick="syncPreviewToCursorLine()">定位光标</button>
+                <button type="button" class="preview-pos-btn active" id="btnPreviewSide" onclick="setPreviewPosition('side')">右侧预览</button>
+                <button type="button" class="preview-pos-btn" id="btnPreviewBottom" onclick="setPreviewPosition('bottom')">下方预览</button>
+              </div>
+            </div>
+            <div class="preview-body-split">
+              <aside class="preview-outline-sidebar" id="previewOutlineSidebar">
+                <div class="preview-outline-title">大纲</div>
+                <div id="previewOutlineList"></div>
+              </aside>
+              <div class="preview-scroll-area" id="previewScrollArea">
+                <div class="typora-rendered-doc" id="renderedPreviewDoc"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-group" id="categoryBar" style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
+      <div style="width:220px;">
+        <label class="form-label">个人分类</label>
+        <select id="postCategory"></select>
+      </div>
+      <div style="padding-top:18px;">
+        <button type="button" class="btn-save" id="saveBtn" onclick="saveCurrentEditor()">保存</button>
+        <button type="button" class="btn" id="publishBtn" onclick="savePost('published')">发布</button>
+        <button type="button" class="btn btn-secondary" onclick="savePost('draft')">存为草稿</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="listView" style="display:none;">
+    <div class="publish-banner" id="publishBanner">
+      <div>
+        <strong>已发布公网地址:</strong>
+        <a id="publishedPublicUrlLink" href="#" target="_blank" style="color:#1f4e78;font-weight:bold;margin-left:6px;"></a>
+      </div>
+      <button type="button" class="btn btn-secondary" style="margin-right:0;padding:4px 10px;" onclick="copyPublishedUrl()">复制地址</button>
+    </div>
+    <div class="panel-bar" id="listPanelTitle">文章列表</div>
+    <div class="batch-bar" id="batchBar">
+      <label><input type="checkbox" id="selectAllToggle" onchange="toggleSelectAll(this.checked)" /> 全选 / 非全选</label>
+      <span id="selectedCountText" style="color:#555;">已选 0 项</span>
+      <button type="button" class="btn btn-danger" id="batchActionBtn" onclick="batchDeleteSelected()">批量操作</button>
+    </div>
+    <table id="postsTable">
+      <thead>
+        <tr id="postsTableHeadRow"><th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th></tr>
+      </thead>
+      <tbody id="postTableBody"></tbody>
+    </table>
+    <table id="subscribersTable" style="display:none;">
+      <thead>
+        <tr><th>ID</th><th>订阅邮箱</th><th>订阅时间</th><th>操作</th></tr>
+      </thead>
+      <tbody id="subscriberTableBody"></tbody>
+    </table>
+    <table id="commentsTable" style="display:none;">
+      <thead>
+        <tr><th>ID</th><th>文章</th><th>昵称</th><th>邮箱</th><th>想法或问题</th><th>时间</th><th>操作</th></tr>
+      </thead>
+      <tbody id="commentTableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="langPicker">
+  <span class="lang-chip" onclick="applyFenceLang('shell')">shell</span>
+  <span class="lang-chip" onclick="applyFenceLang('sh')">sh</span>
+  <span class="lang-chip" onclick="applyFenceLang('bash')">bash</span>
+  <span class="lang-chip" onclick="applyFenceLang('python')">python</span>
+  <span class="lang-chip" onclick="applyFenceLang('c')">c</span>
+  <span class="lang-chip" onclick="applyFenceLang('text')">纯文本/其他</span>
+</div>
+
+<div id="maskModal">
+  <div class="modal-box">
+    <div style="font-weight:bold;color:#d9534f;">按住鼠标左键涂抹遮盖敏感信息 (自动剥离EXIF并转为WebP)</div>
+    <canvas id="maskCanvas"></canvas>
+    <div>
+      <button class="btn" id="confirmUploadBtn">确认脱敏并上传</button>
+      <button class="btn btn-secondary" onclick="closeMaskModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let markdownSource = '';
+  let editorMode = 'source';
+  let previewPosition = 'side';
+  let tocEnabled = false;
+  let currentPostId = null;
+  let currentPostDirKey = null;
+  let currentPostType = 'essay';
+  let currentListStatus = 'published';
+  let currentFilterCategoryId = null;
+  let currentFilterCategoryName = '';
+  let cachedCategories = [];
+  let isPublishedState = false;
+  let autoSaveTimer = null;
+  let notifyPollTimer = null;
+  let saveQueue = Promise.resolve();
+  let isApplyingRoute = false;
+  const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+  const AUTO_SAVE_INTERVAL_MS = 60 * 1000;
+  const NOTIFY_POLL_INTERVAL_MS = 30 * 1000;
+
+  const typeLabelMap = {
+    essay: '随笔',
+    article: '文章',
+    diary: '日记'
+  };
+
+  function toggleEditorTypeDropdown(e) {
+    if (e) e.stopPropagation();
+    const dd = document.getElementById('editorTypeDropdown');
+    if (dd) dd.classList.toggle('open');
+  }
+
+  function selectEditorEngine(label) {
+    const lbl = document.getElementById('editorTypeLabel');
+    const dd = document.getElementById('editorTypeDropdown');
+    if (lbl) lbl.textContent = `编辑器: ${label}`;
+    if (dd) dd.classList.remove('open');
+    setEditorMode('source');
+  }
+
+  document.addEventListener('click', (e) => {
+    const dd = document.getElementById('editorTypeDropdown');
+    const btn = document.getElementById('editorTypeBtn');
+    if (dd && btn && !btn.contains(e.target) && !dd.contains(e.target)) {
+      dd.classList.remove('open');
+    }
+  });
+
+  function triggerManualBackup() {
+    enqueueSave('draft', { silent: false, stayInEditor: true, allowEmptyTitleForDraft: true });
+  }
+
+  function toggleEditorFullscreen() {
+    const shell = document.getElementById('cnblogsEditorShell');
+    if (!shell) return;
+    shell.classList.toggle('fullscreen');
+    adjustVditorHeightByWindow();
+  }
+
+  function triggerImageFilePicker() {
+    const input = document.getElementById('hiddenImageInput');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  }
+
+  async function handleImageFileSelected(e) {
+    const files = e.target && e.target.files ? [...e.target.files] : [];
+    for (const file of files) {
+      await processAndUploadImageFile(file);
+    }
+  }
+
+  async function processAndUploadImageFile(file) {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      alert(`已移除非图片上传, 仅允许图片文件: ${file ? file.name : '未知文件'}`);
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      alert(`图片超过 20MB 限制: ${file.name}`);
+      return;
+    }
+    const magicOk = await isValidImageHeader(file);
+    if (!magicOk) {
+      alert(`图片文件头检测未通过, 已拦截: ${file.name}`);
+      return;
+    }
+    const cleanBlob = await stripExifKeepQuality(file);
+    if (!cleanBlob) {
+      alert(`图片解码或安全重绘失败, 已拦截: ${file.name}`);
+      return;
+    }
+    const url = await uploadToR2Direct(cleanBlob, 'webp', 'image/webp');
+    if (url) insertMdSnippet(`\n![截图](${url})\n`);
+  }
+
+  function getEditorValue() {
+    const ta = document.getElementById('sourceTextarea');
+    if (ta) markdownSource = ta.value;
+    return markdownSource;
+  }
+
+  function setEditorValue(val) {
+    markdownSource = String(val || '');
+    const ta = document.getElementById('sourceTextarea');
+    if (ta && ta.value !== markdownSource) {
+      ta.value = markdownSource;
+    }
+    updateSourceLineNumbers();
+    renderPreviewDocument();
+  }
+
+  function insertEditorValue(snippet) {
+    const ta = document.getElementById('sourceTextarea');
+    if (ta) {
+      const start = ta.selectionStart ?? ta.value.length;
+      const end = ta.selectionEnd ?? ta.value.length;
+      const next = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+      markdownSource = next;
+      ta.value = next;
+      const pos = start + snippet.length;
+      ta.selectionStart = ta.selectionEnd = pos;
+      ta.focus();
+      updateSourceLineNumbers();
+      renderPreviewDocument();
+      return;
+    }
+    const base = getEditorValue();
+    setEditorValue(base + snippet);
+  }
+
+  function wrapOrInsertMd(prefix, suffix, placeholder) {
+    const ta = document.getElementById('sourceTextarea');
+    if (!ta) {
+      insertEditorValue(prefix + placeholder + suffix);
+      return;
+    }
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const selected = ta.value.slice(start, end) || placeholder;
+    const replacement = prefix + selected + suffix;
+    const next = ta.value.slice(0, start) + replacement + ta.value.slice(end);
+    markdownSource = next;
+    ta.value = next;
+    ta.selectionStart = start + prefix.length;
+    ta.selectionEnd = start + prefix.length + selected.length;
+    ta.focus();
+    updateSourceLineNumbers();
+    renderPreviewDocument();
+  }
+
+  function insertMdSnippet(snippet) {
+    insertEditorValue(snippet);
+  }
+
+  function updateSourceLineNumbers() {
+    const ta = document.getElementById('sourceTextarea');
+    const lineEl = document.getElementById('sourceLineNumbers');
+    if (!ta || !lineEl) return;
+    const lineCount = Math.max(1, ta.value.split('\n').length);
+    lineEl.textContent = Array.from({ length: lineCount }, (_v, idx) => String(idx + 1)).join('\n');
+    syncSourceLineNumbersScroll();
+  }
+
+  function syncSourceLineNumbersScroll() {
+    const ta = document.getElementById('sourceTextarea');
+    const lineEl = document.getElementById('sourceLineNumbers');
+    if (!ta || !lineEl) return;
+    lineEl.scrollTop = ta.scrollTop;
+  }
+
+  function syncPreviewToCursorLine() {
+    const ta = document.getElementById('sourceTextarea');
+    const scrollArea = document.getElementById('previewScrollArea');
+    if (!ta || !scrollArea) return;
+
+    const val = ta.value || '';
+    const caretPos = ta.selectionStart ?? 0;
+    const currentLine = val.slice(0, caretPos).split('\n').length;
+    const totalLines = Math.max(1, val.split('\n').length);
+    const ratio = totalLines > 1 ? Math.min(1, Math.max(0, (currentLine - 1) / (totalLines - 1))) : 0;
+
+    const maxScroll = Math.max(0, scrollArea.scrollHeight - scrollArea.clientHeight);
+    scrollArea.scrollTo({
+      top: Math.round(maxScroll * ratio),
+      behavior: 'smooth'
+    });
+  }
+
+  function toggleTocEnabled(checked) {
+    tocEnabled = !!checked;
+    const sw = document.getElementById('tocEnabledSwitch');
+    if (sw && sw.checked !== tocEnabled) sw.checked = tocEnabled;
+    renderPreviewDocument();
+  }
+
+  function scrollPreviewToHeading(headingId) {
+    const scrollArea = document.getElementById('previewScrollArea');
+    const target = document.getElementById(headingId);
+    if (!scrollArea || !target) return;
+    const targetTop = target.getBoundingClientRect().top - scrollArea.getBoundingClientRect().top + scrollArea.scrollTop - 10;
+    scrollArea.scrollTo({
+      top: Math.max(0, Math.round(targetTop)),
+      behavior: 'smooth'
+    });
+  }
+
+  function extractHeadingsFromMarkdown(md) {
+    const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+    const headings = [];
+    let inFence = false;
+    let idx = 0;
+    for (const line of lines) {
+      if (/^```/.test(line.trim())) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      const m = line.match(/^(#{1,6})\s+(.*)$/);
+      if (m) {
+        const text = m[2].replace(/\s+#*$/, '').trim();
+        if (text) {
+          headings.push({
+            id: `preview-toc-h-${idx}`,
+            level: m[1].length,
+            text
+          });
+          idx += 1;
+        }
+      }
+    }
+    return headings;
+  }
+
+  function buildInlineTocHtml(headings) {
+    if (!headings.length) return '';
+    const minLevel = Math.min(...headings.map((h) => h.level));
+    const itemsHtml = headings.map((h) => {
+      const indentPx = Math.max(0, (h.level - minLevel) * 16);
+      return `<li style="padding-left:${indentPx}px;"><a class="preview-toc-inline-link" href="#${h.id}" onclick="event.preventDefault();scrollPreviewToHeading('${h.id}');">${renderInlineMd(escHtml(h.text))}</a></li>`;
+    }).join('');
+    return `<div class="preview-toc-inline-box"><div class="preview-toc-inline-title">目录</div><ul class="preview-toc-inline-list">${itemsHtml}</ul></div>`;
+  }
+
+  function renderOutlineSidebar(headings, active) {
+    const aside = document.getElementById('previewOutlineSidebar');
+    const listEl = document.getElementById('previewOutlineList');
+    if (!aside || !listEl) return;
+
+    if (!active || !headings.length) {
+      aside.classList.remove('visible');
+      listEl.innerHTML = '';
+      return;
+    }
+
+    const minLevel = Math.min(...headings.map((h) => h.level));
+    listEl.innerHTML = headings.map((h) => {
+      const indentPx = 6 + Math.max(0, (h.level - minLevel) * 12);
+      return `<button type="button" class="preview-outline-item" style="padding-left:${indentPx}px;" title="${escHtml(h.text)}" onclick="scrollPreviewToHeading('${h.id}')">${escHtml(h.text)}</button>`;
+    }).join('');
+    aside.classList.add('visible');
+  }
+
+  function splitTableRow(line) {
+    let trimmed = line.trim();
+    if (trimmed.startsWith('|')) trimmed = trimmed.slice(1);
+    if (trimmed.endsWith('|')) trimmed = trimmed.slice(0, -1);
+    return trimmed.split('|').map((cell) => cell.trim());
+  }
+
+  function isTableDelimiterLine(line) {
+    const cells = splitTableRow(line);
+    if (!cells.length) return false;
+    return cells.every((c) => /^:?-{3,}:?$/.test(c));
+  }
+
+  function getColumnAlignments(delimiterLine) {
+    return splitTableRow(delimiterLine).map((c) => {
+      const left = c.startsWith(':');
+      const right = c.endsWith(':');
+      if (left && right) return 'center';
+      if (right) return 'right';
+      if (left) return 'left';
+      return '';
+    });
+  }
+
+  function isSafeUrl(rawUrl) {
+    const u = String(rawUrl || '').trim();
+    if (!u) return false;
+    if (/^javascript:/i.test(u) || /^data:text\/html/i.test(u)) return false;
+    return true;
+  }
+
+  function renderInlineMd(escapedText) {
+    let out = escapedText;
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_m, alt, url) => {
+      const cleanUrl = isSafeUrl(url) ? url : '#';
+      return `<img src="${cleanUrl}" alt="${alt}" style="max-width:100%;height:auto;display:block;margin:12px 0;" />`;
+    });
+    out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, text, url) => {
+      const cleanUrl = isSafeUrl(url) ? url : '#';
+      return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:#7aa2f7;text-decoration:underline;">${text}</a>`;
+    });
+    out = out.replace(/`([^`\n]+)`/g, (_m, code) => `<code>${code}</code>`);
+    out = out.replace(/\*\*([^*\n]+)\*\*/g, (_m, bold) => `<strong>${bold}</strong>`);
+    return out;
+  }
+
+  function renderListItemContent(rawText) {
+    const taskMatch = rawText.match(/^\[( |x|X)\]\s+(.*)$/);
+    if (taskMatch) {
+      const checked = taskMatch[1].toLowerCase() === 'x' ? ' checked disabled' : ' disabled';
+      return `<input type="checkbox"${checked} style="margin-right:6px;vertical-align:middle;" /><span>${renderInlineMd(escHtml(taskMatch[2]))}</span>`;
+    }
+    return renderInlineMd(escHtml(rawText));
+  }
+
+  function renderMarkdownToHtml(md) {
+    const normalized = String(md || '').replace(/\r\n/g, '\n');
+    const headings = extractHeadingsFromMarkdown(normalized);
+    const showToc = tocEnabled && headings.length > 0;
+    const inlineTocHtml = showToc ? buildInlineTocHtml(headings) : '';
+
+    if (!normalized.trim()) {
+      return '<p style="color:#9aa2ac;">暂无预览内容</p>';
+    }
+    const lines = normalized.split('\n');
+    const blocks = [];
+    let i = 0;
+    let headingCounter = 0;
+
+    while (i < lines.length) {
+      const line = lines[i];
+
+      if (!line.trim()) {
+        i += 1;
+        continue;
+      }
+
+      if (/^\[toc\]\s*$/i.test(line.trim())) {
+        if (inlineTocHtml) {
+          blocks.push(inlineTocHtml);
+        }
+        i += 1;
+        continue;
+      }
+
+      const fenceMatch = line.match(/^```([a-zA-Z0-9_-]*)\s*$/);
+      if (fenceMatch) {
+        const lang = fenceMatch[1] || '';
+        const codeLines = [];
+        i += 1;
+        while (i < lines.length && !/^```\s*$/.test(lines[i])) {
+          codeLines.push(lines[i]);
+          i += 1;
+        }
+        if (i < lines.length && /^```\s*$/.test(lines[i])) {
+          i += 1;
+        }
+        const cls = lang ? ` class="language-${escHtml(lang)}"` : '';
+        blocks.push(`<pre><code${cls}>${escHtml(codeLines.join('\n'))}</code></pre>`);
+        continue;
+      }
+
+      if (
+        line.includes('|') &&
+        i + 1 < lines.length &&
+        isTableDelimiterLine(lines[i + 1])
+      ) {
+        const headers = splitTableRow(line);
+        const aligns = getColumnAlignments(lines[i + 1]);
+        i += 2;
+        const bodyRows = [];
+        while (i < lines.length && lines[i].trim() && lines[i].includes('|') && !isTableDelimiterLine(lines[i])) {
+          bodyRows.push(splitTableRow(lines[i]));
+          i += 1;
+        }
+        const thHtml = headers
+          .map((h, idx) => {
+            const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+            return `<th${al}>${renderInlineMd(escHtml(h))}</th>`;
+          })
+          .join('');
+        const trHtml = bodyRows
+          .map((row) => {
+            const tds = headers
+              .map((_h, idx) => {
+                const al = aligns[idx] ? ` style="text-align:${aligns[idx]}"` : '';
+                return `<td${al}>${renderInlineMd(escHtml(row[idx] || ''))}</td>`;
+              })
+              .join('');
+            return `<tr>${tds}</tr>`;
+          })
+          .join('');
+        blocks.push(`<table><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);
+        continue;
+      }
+
+      if (/^>\s?/.test(line)) {
+        const quoteLines = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) {
+          quoteLines.push(lines[i].replace(/^>\s?/, ''));
+          i += 1;
+        }
+        blocks.push(`<blockquote><p>${renderInlineMd(escHtml(quoteLines.join('\n')))}</p></blockquote>`);
+        continue;
+      }
+
+      const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
+      if (headingMatch) {
+        const level = headingMatch[1].length;
+        const hId = `preview-toc-h-${headingCounter}`;
+        headingCounter += 1;
+        blocks.push(`<h${level} id="${hId}">${renderInlineMd(escHtml(headingMatch[2]))}</h${level}>`);
+        i += 1;
+        continue;
+      }
+
+      if (/^[-*]\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+          const text = lines[i].replace(/^[-*]\s+/, '');
+          items.push(`<li>${renderListItemContent(text)}</li>`);
+          i += 1;
+        }
+        blocks.push(`<ul>${items.join('')}</ul>`);
+        continue;
+      }
+
+      if (/^\d+\.\s+/.test(line)) {
+        const items = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+          const text = lines[i].replace(/^\d+\.\s+/, '');
+          items.push(`<li>${renderListItemContent(text)}</li>`);
+          i += 1;
+        }
+        blocks.push(`<ol>${items.join('')}</ol>`);
+        continue;
+      }
+
+      const paraLines = [];
+      while (
+        i < lines.length &&
+        lines[i].trim() &&
+        !/^\[toc\]\s*$/i.test(lines[i].trim()) &&
+        !/^```([a-zA-Z0-9_-]*)\s*$/.test(lines[i]) &&
+        !/^>\s?/.test(lines[i]) &&
+        !/^(#{1,6})\s+/.test(lines[i]) &&
+        !/^[-*]\s+/.test(lines[i]) &&
+        !/^\d+\.\s+/.test(lines[i]) &&
+        !(lines[i].includes('|') && i + 1 < lines.length && isTableDelimiterLine(lines[i + 1]))
+      ) {
+        paraLines.push(lines[i]);
+        i += 1;
+      }
+      blocks.push(`<p>${renderInlineMd(escHtml(paraLines.join('\n')))}</p>`);
+    }
+
+    return blocks.join('\n');
+  }
+
+  function renderPreviewDocument() {
+    const prevEl = document.getElementById('renderedPreviewDoc');
+    if (!prevEl) return;
+    const headings = extractHeadingsFromMarkdown(markdownSource);
+    renderOutlineSidebar(headings, tocEnabled);
+    prevEl.innerHTML = renderMarkdownToHtml(markdownSource);
+  }
+
+  function applyWorkspacePreviewLayout() {
+    const ws = document.getElementById('editorWorkspace');
+    const sideBtn = document.getElementById('btnPreviewSide');
+    const bottomBtn = document.getElementById('btnPreviewBottom');
+    if (!ws) return;
+
+    ws.classList.remove('preview-side', 'preview-bottom');
+    if (editorMode === 'preview') {
+      ws.classList.add(previewPosition === 'bottom' ? 'preview-bottom' : 'preview-side');
+    }
+    if (sideBtn) sideBtn.classList.toggle('active', previewPosition === 'side');
+    if (bottomBtn) bottomBtn.classList.toggle('active', previewPosition === 'bottom');
+  }
+
+  function setPreviewPosition(pos) {
+    previewPosition = pos === 'bottom' ? 'bottom' : 'side';
+    applyWorkspacePreviewLayout();
+    adjustVditorHeightByWindow();
+  }
+
+  function setEditorMode(mode) {
+    const ta = document.getElementById('sourceTextarea');
+    if (ta) markdownSource = ta.value;
+
+    editorMode = mode === 'preview' ? 'preview' : 'source';
+    const editTab = document.getElementById('tabEditBtn');
+    const previewTab = document.getElementById('tabPreviewBtn');
+    const srcBox = document.getElementById('sourceCodeBox');
+    const renBox = document.getElementById('renderedViewBox');
+
+    if (editTab) editTab.classList.toggle('active', editorMode === 'source');
+    if (previewTab) previewTab.classList.toggle('active', editorMode === 'preview');
+
+    if (srcBox) srcBox.style.display = 'block';
+    if (ta && ta.value !== markdownSource) ta.value = markdownSource;
+    updateSourceLineNumbers();
+
+    if (editorMode === 'preview') {
+      renderPreviewDocument();
+      if (renBox) renBox.style.display = 'flex';
+    } else {
+      if (renBox) renBox.style.display = 'none';
+      if (ta) setTimeout(() => ta.focus(), 0);
+    }
+
+    applyWorkspacePreviewLayout();
+    adjustVditorHeightByWindow();
+  }
+
+  function autoCloseFenceOnCurrentLine(ta, triggerChar) {
+    if (!ta) return false;
+    const pos = ta.selectionStart ?? 0;
+    const val = ta.value;
+    const lineStart = val.lastIndexOf('\n', pos - 1) + 1;
+    const lineText = val.slice(lineStart, pos);
+
+    if (lineText !== '```') return false;
+
+    const beforeLines = val.slice(0, lineStart).split('\n');
+    const fenceCountBefore = beforeLines.filter((l) => /^```/.test(l.trim())).length;
+    if (fenceCountBefore % 2 === 1) return false;
+
+    const rest = val.slice(pos);
+    const afterLines = rest.split('\n');
+    let nextOpenDepth = 0;
+    let hasUnmatchedClosingForCurrent = false;
+    for (let i = 1; i < afterLines.length; i++) {
+      const trimmed = afterLines[i].trim();
+      if (/^```[a-zA-Z0-9_-]+/.test(trimmed)) {
+        nextOpenDepth += 1;
+      } else if (trimmed === '```') {
+        if (nextOpenDepth > 0) {
+          nextOpenDepth -= 1;
+        } else {
+          hasUnmatchedClosingForCurrent = true;
+          break;
+        }
+      }
+    }
+    if (hasUnmatchedClosingForCurrent) return false;
+
+    const openHeader = triggerChar === ' ' ? '```shell ' : '```shell';
+    const tail = '\n\n```';
+    const next = val.slice(0, lineStart) + openHeader + tail + rest;
+    ta.value = next;
+    markdownSource = next;
+    const cursorPos = lineStart + openHeader.length + 1;
+    ta.selectionStart = ta.selectionEnd = cursorPos;
+    updateSourceLineNumbers();
+    if (editorMode === 'preview') renderPreviewDocument();
+    return true;
+  }
+
+  function handleSourceInput() {
+    const ta = document.getElementById('sourceTextarea');
+    markdownSource = ta ? ta.value : '';
+    updateSourceLineNumbers();
+    if (editorMode === 'preview') {
+      renderPreviewDocument();
+    }
+  }
+
+  function handleSourceKeyDown(e) {
+    const ta = document.getElementById('sourceTextarea');
+    if (e.key === 'Enter' || e.key === ' ') {
+      if (autoCloseFenceOnCurrentLine(ta, e.key)) {
+        e.preventDefault();
+        return;
+      }
+    }
+    if (e.key === 'Escape') {
+      const shell = document.getElementById('cnblogsEditorShell');
+      if (shell && shell.classList.contains('fullscreen')) {
+        e.preventDefault();
+        shell.classList.remove('fullscreen');
+        adjustVditorHeightByWindow();
+      }
+    }
+  }
+
+  function generateRandomDirKey() {
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(4);
+      window.crypto.getRandomValues(bytes);
+      return [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+    return Math.random().toString(16).slice(2, 10).padEnd(8, '0');
+  }
+
+  function ensureRandomDirKey(forceNew = false) {
+    if (forceNew || !currentPostDirKey) {
+      currentPostDirKey = generateRandomDirKey();
+    }
+    return currentPostDirKey;
+  }
+
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getAdminHeaders(extra = {}) {
+    const token = sessionStorage.getItem('ADMIN_TOKEN') || '';
+    return token ? { ...extra, 'X-Admin-Token': token } : extra;
+  }
+
+  function applyNotificationBadges(subCount, cmtCount) {
+    const sCount = Number(subCount || 0);
+    const cCount = Number(cmtCount || 0);
+    const subBadge = document.getElementById('subUnreadBadge');
+    const subNum = document.getElementById('subUnreadCount');
+    const cmtBadge = document.getElementById('cmtUnreadBadge');
+    const cmtNum = document.getElementById('cmtUnreadCount');
+
+    if (subBadge && subNum) {
+      subNum.textContent = String(sCount);
+      subBadge.classList.toggle('has-unread', sCount > 0);
+    }
+    if (cmtBadge && cmtNum) {
+      cmtNum.textContent = String(cCount);
+      cmtBadge.classList.toggle('has-unread', cCount > 0);
+    }
+  }
+
+  async function refreshNotifications() {
+    try {
+      const res = await fetch('/api/admin/notifications', {
+        headers: getAdminHeaders()
+      });
+      if (!res.ok) return;
+      const data = await res.json();
+      applyNotificationBadges(data.unread_subscribers, data.unread_comments);
+    } catch (_e) {}
+  }
+
+  async function markNotificationsRead(target) {
+    try {
+      await fetch('/api/admin/notifications/read', {
+        method: 'POST',
+        headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ target })
+      });
+      await refreshNotifications();
+    } catch (_e) {}
+  }
+
+  function startNotificationPolling() {
+    if (notifyPollTimer) clearInterval(notifyPollTimer);
+    notifyPollTimer = setInterval(() => {
+      refreshNotifications();
+    }, NOTIFY_POLL_INTERVAL_MS);
+  }
+
+  function setAutoSaveStatus(text) {
+    const el = document.getElementById('autoSaveStatus');
+    if (el) el.textContent = text;
+  }
+
+  function startAutoSaveLoop() {
+    stopAutoSaveLoop();
+    autoSaveTimer = setInterval(() => {
+      if (isPublishedState) return;
+      const editorVisible = document.getElementById('editorView').style.display !== 'none';
+      if (!editorVisible) return;
+      const title = document.getElementById('postTitle').value.trim();
+      const content_md = getEditorValue();
+      if (!title && !content_md.trim()) return;
+      enqueueSave('draft', { silent: true, stayInEditor: true });
+    }, AUTO_SAVE_INTERVAL_MS);
+  }
+
+  function stopAutoSaveLoop() {
+    if (autoSaveTimer) {
+      clearInterval(autoSaveTimer);
+      autoSaveTimer = null;
+    }
+  }
+
+  function enqueueSave(status, opts = {}) {
+    saveQueue = saveQueue.then(() => executeSave(status, opts)).catch(() => {});
+    return saveQueue;
+  }
+
+  function saveCurrentEditor() {
+    const editorVisible = document.getElementById('editorView').style.display !== 'none';
+    if (!editorVisible) return Promise.resolve(null);
+    const targetStatus = isPublishedState ? 'published' : 'draft';
+    return enqueueSave(targetStatus, { silent: false, stayInEditor: true, allowEmptyTitleForDraft: true });
+  }
+
+  function updatePanelHeader() {
+    const label = typeLabelMap[currentPostType] || '随笔';
+    const dirKey = ensureRandomDirKey(false);
+    const idText = `post_${dirKey}`;
+    document.getElementById('panelTitle').innerHTML =
+      `添加${label} (独立目录: <span id="currentPostIdDisplay">${idText}</span>)`;
+  }
+
+  function adjustVditorHeightByWindow() {
+    const isBottom = editorMode === 'preview' && previewPosition === 'bottom';
+    const h = isBottom
+      ? Math.max(200, Math.min(340, Math.floor((window.innerHeight - 380) / 2)))
+      : Math.max(260, Math.min(540, window.innerHeight - 365));
+    const srcBox = document.getElementById('sourceCodeBox');
+    const renBox = document.getElementById('renderedViewBox');
+    if (srcBox) srcBox.style.height = `${h}px`;
+    if (renBox) renBox.style.height = `${h}px`;
+  }
+
+  function parseAdminHash() {
+    const raw = (window.location.hash || '').replace(/^#/, '');
+    const params = new URLSearchParams(raw);
+    return {
+      view: params.get('view') || 'editor',
+      status: params.get('status') || 'published',
+      catId: params.get('catId') || '',
+      postId: params.get('postId') || '',
+      type: params.get('type') || 'essay'
+    };
+  }
+
+  function setAdminHash(paramsObj) {
+    if (isApplyingRoute) return;
+    const params = new URLSearchParams(paramsObj);
+    const nextHash = `#${params.toString()}`;
+    if (window.location.hash !== nextHash) {
+      window.location.hash = nextHash;
+    }
+  }
+
+  async function applyRouteFromHash() {
+    if (isApplyingRoute) return;
+    isApplyingRoute = true;
+    try {
+      const route = parseAdminHash();
+      if (route.view === 'subscribers') {
+        await openSubscribersView({ skipHash: true });
+      } else if (route.view === 'comments') {
+        await openCommentsView({ skipHash: true });
+      } else if (route.view === 'list') {
+        switchListTab(route.status);
+        await openListView(route.status, { skipHash: true });
+      } else if (route.view === 'category' && route.catId) {
+        const matched = cachedCategories.find((c) => String(c.id) === String(route.catId));
+        await openCategoryView(route.catId, matched ? matched.name : '未分类', { skipHash: true });
+      } else if (route.view === 'editor' && route.postId) {
+        await editPost(route.postId, { skipHash: true });
+      } else {
+        currentPostType = typeLabelMap[route.type] ? route.type : 'essay';
+        currentFilterCategoryId = null;
+        currentFilterCategoryName = '';
+        document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+        document.querySelectorAll('.tab').forEach((t) => {
+          t.classList.toggle('active', t.textContent.trim() === (typeLabelMap[currentPostType] || '随笔'));
+        });
+        document.getElementById('editorView').style.display = 'block';
+        document.getElementById('listView').style.display = 'none';
+        ensureRandomDirKey(true);
+        updatePanelHeader();
+        await initDraftSessionOnly();
+        adjustVditorHeightByWindow();
+      }
+    } finally {
+      isApplyingRoute = false;
+    }
+  }
+
+  window.addEventListener('hashchange', () => {
+    applyRouteFromHash();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 's') {
+      const editorVisible = document.getElementById('editorView').style.display !== 'none';
+      if (editorVisible) {
+        e.preventDefault();
+        e.stopPropagation();
+        saveCurrentEditor();
+      }
+    }
+  }, true);
+
+  window.onload = async () => {
+    await loadCategories();
+    setupCodeBlockHelpers();
+    setEditorMode('source');
+    setTimeout(adjustVditorHeightByWindow, 100);
+    window.addEventListener('resize', adjustVditorHeightByWindow);
+
+    await refreshNotifications();
+    startNotificationPolling();
+    await applyRouteFromHash();
+    startAutoSaveLoop();
+  };
+
+  async function initDraftSessionOnly() {
+    if (currentPostId) return;
+    const res = await fetch('/api/admin/posts/init', {
+      method: 'POST',
+      headers: getAdminHeaders()
+    });
+    const data = await res.json();
+    currentPostId = data.id;
+    updatePanelHeader();
+  }
+
+  async function isValidImageHeader(file) {
+    const buf = await file.slice(0, 16).arrayBuffer();
+    const b = new Uint8Array(buf);
+    if (b.length < 4) return false;
+    if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return true;
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return true;
+    if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38) return true;
+    if (
+      b.length >= 12 &&
+      b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 &&
+      b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50
+    ) return true;
+    return false;
+  }
+
+  function setupCodeBlockHelpers() {
+    const picker = document.getElementById('langPicker');
+    const ta = document.getElementById('sourceTextarea');
+    const srcBox = document.getElementById('sourceCodeBox');
+
+    function getCaretPos() {
+      const rect = ta ? ta.getBoundingClientRect() : { left: 220, top: 260 };
+      return {
+        x: (rect.left || 220) + 40,
+        y: (rect.top || 260) + 80
+      };
+    }
+
+    function showLangPicker() {
+      const pos = getCaretPos();
+      picker.style.left = `${Math.min(Math.max(pos.x, 180), window.innerWidth - 380)}px`;
+      picker.style.top = `${Math.min(Math.max(pos.y, 120), window.innerHeight - 120)}px`;
+      picker.style.display = 'flex';
+    }
+
+    window.applyFenceLang = function(lang) {
+      picker.style.display = 'none';
+      const raw = getEditorValue();
+      const lines = raw.split('\n');
+      const idx = lines.findIndex((l) => l.trim() === '```');
+      if (idx !== -1) {
+        lines[idx] = '```' + lang;
+        setEditorValue(lines.join('\n'));
+      }
+      if (ta && editorMode === 'source') ta.focus();
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!picker.contains(e.target)) {
+        picker.style.display = 'none';
+      }
+    });
+
+    if (srcBox) {
+      srcBox.addEventListener('keyup', (e) => {
+        if (e.key === '`' || e.key === ' ') {
+          const val = getEditorValue();
+          const lines = val.split('\n');
+          const fenceIndices = lines
+            .map((l, i) => (/^```/.test(l.trim()) ? i : -1))
+            .filter((i) => i >= 0);
+
+          if (fenceIndices.length >= 2) {
+            picker.style.display = 'none';
+            const firstIdx = fenceIndices[0];
+            const lastIdx = fenceIndices[fenceIndices.length - 1];
+            const cleaned = lines.filter((l, i) => {
+              if (i <= firstIdx || i >= lastIdx) return true;
+              return l.trim() !== '``';
+            });
+            if (cleaned.length !== lines.length) {
+              setEditorValue(cleaned.join('\n'));
+            }
+            return;
+          }
+
+          const hasBareLine = lines.some((l) => l.trim() === '```');
+          const hasLangFence = lines.some((l) => /^```[A-Za-z0-9_-]+/.test(l.trim()));
+          if (hasBareLine && !hasLangFence && fenceIndices.length === 1) {
+            showLangPicker();
+          } else {
+            picker.style.display = 'none';
+          }
+        }
+      });
+
+      srcBox.addEventListener('paste', async (e) => {
+        const clipboard = e.clipboardData;
+        if (!clipboard) return;
+
+        if (clipboard.files && clipboard.files.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          for (const file of clipboard.files) {
+            await processAndUploadImageFile(file);
+          }
+          return;
+        }
+
+        const text = clipboard.getData('text/plain');
+        if (!text) return;
+
+        const normalized = text.replace(/\r\n/g, '\n');
+        const currentMd = getEditorValue();
+        const fenceCount = (currentMd.match(/^```/gm) || []).length;
+        const insideOpenFence = fenceCount % 2 === 1;
+
+        if (insideOpenFence) {
+          e.preventDefault();
+          e.stopPropagation();
+          const lines = currentMd.split('\n');
+          const lastOpenIdx = lines.map((l, i) => (l.startsWith('```') ? i : -1)).filter((i) => i >= 0).pop();
+          if (lastOpenIdx !== undefined) {
+            const before = lines.slice(0, lastOpenIdx + 1);
+            const after = lines.slice(lastOpenIdx + 1).filter((l) => l.trim() !== '```');
+            setEditorValue([...before, ...after, normalized, '```'].join('\n'));
+          } else {
+            insertEditorValue(normalized);
+          }
+          return;
+        }
+
+        if (/[~`*_#\[\]]/.test(normalized)) {
+          e.preventDefault();
+          e.stopPropagation();
+          const looksLikeShell = /(^|\n)\s*(\[[^\]]+@[^\]]+\s+[^\]]+\][#$]|[$#]\s+\w+|tcpdump|systemctl|cat\s+<<|ip\s+addr)/m.test(normalized);
+          if (looksLikeShell) {
+            insertEditorValue('\n```shell\n' + normalized + '\n```\n');
+          } else {
+            insertEditorValue(normalized);
+          }
+        }
+      }, true);
+    }
+  }
+
+  async function createNewPost() {
+    isPublishedState = false;
+    currentPostId = null;
+    ensureRandomDirKey(true);
+    currentFilterCategoryId = null;
+    currentFilterCategoryName = '';
+    setAdminHash({ view: 'editor', type: currentPostType });
+    document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+    document.getElementById('editorView').style.display = 'block';
+    document.getElementById('listView').style.display = 'none';
+    document.getElementById('postTitle').value = '';
+    setEditorValue('');
+    setEditorMode('source');
+    setAutoSaveStatus('网页端暂存: 每分钟自动草稿 · 支持 Ctrl+S 保存');
+    updatePanelHeader();
+    const res = await fetch('/api/admin/posts/init', {
+      method: 'POST',
+      headers: getAdminHeaders()
+    });
+    const data = await res.json();
+    currentPostId = data.id;
+    updatePanelHeader();
+    startAutoSaveLoop();
+  }
+
+  function stripExifKeepQuality(file) {
+    return new Promise((resolve) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(null);
+          return;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(objectUrl);
+        canvas.toBlob((blob) => {
+          resolve(blob);
+        }, 'image/webp', 1.0);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      };
+      img.src = objectUrl;
+    });
+  }
+
+  async function uploadToR2Direct(blob, ext = 'webp', contentType = 'image/webp') {
+    const dirKey = ensureRandomDirKey(false);
+    const res = await fetch('/api/admin/upload-url', {
+      method: 'POST',
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ post_id: currentPostId, dir_key: dirKey, ext, contentType })
+    });
+    if (!res.ok) {
+      alert(`获取上传地址失败 (/api/admin/upload-url 状态码: ${res.status})`);
+      return null;
+    }
+    const { uploadUrl, publicUrl } = await res.json();
+    if (!uploadUrl) {
+      alert('上传地址为空, 请检查后端 /api/admin/upload-url 返回字段');
+      return null;
+    }
+    const putRes = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: getAdminHeaders({ 'Content-Type': contentType }),
+      body: blob
+    });
+    if (!putRes.ok) {
+      const errData = await putRes.json().catch(() => ({}));
+      alert(errData.error || `上传文件失败 (状态码: ${putRes.status})`);
+      return null;
+    }
+    return publicUrl;
+  }
+
+  async function executeSave(status, opts = {}) {
+    const silent = !!opts.silent;
+    const stayInEditor = !!opts.stayInEditor;
+    const allowEmptyTitleForDraft = !!opts.allowEmptyTitleForDraft;
+    const rawTitle = document.getElementById('postTitle').value.trim();
+    const content_md = getEditorValue();
+    const category_id = document.getElementById('postCategory').value || 1;
+
+    let effectiveStatus = status;
+    if (status === 'published' && !rawTitle) {
+      if (allowEmptyTitleForDraft) {
+        effectiveStatus = 'draft';
+      } else {
+        if (!silent) alert('请填写标题');
+        return null;
+      }
+    }
+
+    const title = rawTitle || (effectiveStatus === 'draft' ? '无标题草稿' : '');
+
+    if (effectiveStatus === 'published') {
+      stopAutoSaveLoop();
+      isPublishedState = true;
+    }
+
+    try {
+      const res = await fetch('/api/admin/posts/save', {
+        method: 'POST',
+        headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          id: currentPostId,
+          title,
+          content_md,
+          category_id,
+          post_type: currentPostType,
+          status: effectiveStatus
+        })
+      });
+      if (!res.ok) {
+        if (effectiveStatus === 'published' && !stayInEditor) {
+          isPublishedState = false;
+          startAutoSaveLoop();
+        }
+        if (!silent) alert(`保存失败 (状态码: ${res.status})`);
+        return null;
+      }
+      const data = await res.json();
+      const savedId = data.id || currentPostId;
+      currentPostId = savedId;
+      updatePanelHeader();
+
+      const nowStr = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+
+      if (stayInEditor) {
+        setAutoSaveStatus(`已于 ${nowStr} 保存${effectiveStatus === 'published' ? '已发布内容到网页端' : '草稿到网页端'}`);
+        return data;
+      }
+
+      if (effectiveStatus === 'draft') {
+        setAutoSaveStatus(`自动保存: 已于 ${nowStr} 保存草稿`);
+        return data;
+      }
+
+      setAutoSaveStatus('自动保存: 已发布并清理草稿状态');
+      const publicUrl = `${window.location.origin}/post/${savedId}`;
+      showPublishedBanner(publicUrl);
+      await loadCategories();
+      switchListTab('published');
+      await openListView('published');
+      alert(`已发布\n公网访问地址: ${publicUrl}`);
+      return data;
+    } catch (_err) {
+      if (effectiveStatus === 'published' && !stayInEditor) {
+        isPublishedState = false;
+        startAutoSaveLoop();
+      }
+      if (!silent) setAutoSaveStatus('自动保存: 网络异常, 稍后重试');
+      return null;
+    }
+  }
+
+  function savePost(status) {
+    return enqueueSave(status, { silent: false });
+  }
+
+  function showPublishedBanner(publicUrl) {
+    const banner = document.getElementById('publishBanner');
+    const link = document.getElementById('publishedPublicUrlLink');
+    if (!banner || !link) return;
+    link.href = publicUrl;
+    link.textContent = publicUrl;
+    banner.style.display = 'flex';
+  }
+
+  function copyPublishedUrl() {
+    const link = document.getElementById('publishedPublicUrlLink');
+    const url = link ? link.href : '';
+    if (!url) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => alert('已复制公网地址')).catch(() => prompt('请复制公网地址:', url));
+    } else {
+      prompt('请复制公网地址:', url);
+    }
+  }
+
+  async function loadCategories() {
+    const res = await fetch('/api/public/categories');
+    const { categories } = await res.json();
+    cachedCategories = categories || [];
+    const select = document.getElementById('postCategory');
+    const list = document.getElementById('categoryList');
+    select.innerHTML = '';
+    list.innerHTML = '';
+    cachedCategories.forEach(c => {
+      select.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      const activeCls = String(currentFilterCategoryId) === String(c.id) ? ' active-cat' : '';
+      list.innerHTML += `<a class="side-item${activeCls}" data-cat-id="${c.id}" onclick="openCategoryView(${c.id}, '${String(c.name).replace(/'/g, "\\'")}')"><span>${c.name} (${c.count})</span></a>`;
+    });
+  }
+
+  async function addCategory() {
+    const name = prompt('请输入新分类名称:');
+    if (!name) return;
+    await fetch('/api/admin/categories', {
+      method: 'POST',
+      headers: getAdminHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ name })
+    });
+    loadCategories();
+  }
+
+  function switchListTab(status) {
+    document.querySelectorAll('.tab').forEach(t => {
+      t.classList.remove('active');
+      if (status === 'published' && t.textContent.trim() === '已发布') t.classList.add('active');
+      if (status === 'draft' && t.textContent.trim() === '草稿箱') t.classList.add('active');
+      if (status === 'trash' && t.textContent.trim() === '回收站') t.classList.add('active');
+    });
+  }
+
+  function switchView(view, param, el) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    if (el) el.classList.add('active');
+    if (view === 'editor') {
+      currentPostType = param;
+      currentFilterCategoryId = null;
+      currentFilterCategoryName = '';
+      setAdminHash({ view: 'editor', type: currentPostType });
+      updatePanelHeader();
+      document.getElementById('editorView').style.display = 'block';
+      document.getElementById('listView').style.display = 'none';
+      adjustVditorHeightByWindow();
+      renderPreviewDocument();
+    } else {
+      openListView(param);
+    }
+  }
+
+  function showPostsTableMode() {
+    document.getElementById('postsTable').style.display = 'table';
+    document.getElementById('subscribersTable').style.display = 'none';
+    document.getElementById('commentsTable').style.display = 'none';
+  }
+
+  function supportsBatchSelection(status) {
+    return status === 'draft' || status === 'trash';
+  }
+
+  function configureBatchToolbar(status) {
+    const bar = document.getElementById('batchBar');
+    const toggle = document.getElementById('selectAllToggle');
+    const btn = document.getElementById('batchActionBtn');
+    const headRow = document.getElementById('postsTableHeadRow');
+    const enabled = supportsBatchSelection(status);
+
+    if (toggle) toggle.checked = false;
+    updateSelectedCount();
+
+    if (!enabled) {
+      bar.style.display = 'none';
+      headRow.innerHTML = '<th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th>';
+      return;
+    }
+
+    bar.style.display = 'flex';
+    if (status === 'draft') {
+      btn.textContent = '批量移入回收站';
+      btn.className = 'btn btn-secondary';
+    } else {
+      btn.textContent = '批量彻底删除(含图)';
+      btn.className = 'btn btn-danger';
+    }
+    headRow.innerHTML = '<th style="width:42px;"><input type="checkbox" id="thSelectAll" onchange="toggleSelectAll(this.checked)" /></th><th>ID</th><th>标题</th><th>分类</th><th>类型</th><th>阅读量</th><th>时间</th><th>操作</th>';
+  }
+
+  function getSelectedPostIds() {
+    return [...document.querySelectorAll('.row-check:checked')].map((el) => el.value);
+  }
+
+  function updateSelectedCount() {
+    const ids = getSelectedPostIds();
+    const countEl = document.getElementById('selectedCountText');
+    if (countEl) countEl.textContent = `已选 ${ids.length} 项`;
+    const checks = [...document.querySelectorAll('.row-check')];
+    const allChecked = checks.length > 0 && checks.every((c) => c.checked);
+    const barToggle = document.getElementById('selectAllToggle');
+    const thToggle = document.getElementById('thSelectAll');
+    if (barToggle) barToggle.checked = allChecked;
+    if (thToggle) thToggle.checked = allChecked;
+  }
+
+  function toggleSelectAll(checked) {
+    document.querySelectorAll('.row-check').forEach((c) => {
+      c.checked = !!checked;
+    });
+    updateSelectedCount();
+  }
+
+  async function batchDeleteSelected() {
+    const ids = getSelectedPostIds();
+    if (!ids.length) {
+      alert('请先勾选至少一项');
+      return;
+    }
+    const hard = currentListStatus === 'trash';
+    const msg = hard
+      ? `确认批量彻底删除选中的 ${ids.length} 项 (含清理 R2 截图)?`
+      : `确认将选中的 ${ids.length} 项批量移入回收站?`;
+    if (!confirm(msg)) return;
+
+    for (const id of ids) {
+      await fetch(`/api/admin/posts/${id}?hard=${hard}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders()
+      });
+    }
+    await openListView(currentListStatus, { skipHash: true });
+  }
+
+  function renderPostRows(posts, status) {
+    const showCheckbox = supportsBatchSelection(status);
+    document.getElementById('postTableBody').innerHTML = (posts || []).map(p => {
+      const titleHtml = p.status === 'published'
+        ? `<a class="title-link" href="/post/${p.id}" target="_blank">${escHtml(p.title)}</a>`
+        : `${escHtml(p.title)}`;
+      const checkCell = showCheckbox
+        ? `<td><input type="checkbox" class="row-check" value="${p.id}" onchange="updateSelectedCount()" /></td>`
+        : '';
+      return `
+        <tr>
+          ${checkCell}
+          <td>${p.id}</td>
+          <td>${titleHtml}</td>
+          <td>${escHtml(p.category_name || '未分类')}</td>
+          <td>${escHtml(p.post_type)}</td>
+          <td>${Number(p.views || 0)}</td>
+          <td>${escHtml(p.created_at)}</td>
+          <td>
+            <button class="btn btn-secondary" onclick="editPost(${p.id})">编辑</button>
+            <button class="btn btn-danger" onclick="deletePost(${p.id}, ${status === 'trash'})">${status === 'trash' ? '彻底删除(含图)' : '回收站'}</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  async function openListView(status, opts = {}) {
+    showPostsTableMode();
+    currentListStatus = status || 'published';
+    currentFilterCategoryId = null;
+    currentFilterCategoryName = '';
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'list', status: currentListStatus });
+    }
+    switchListTab(currentListStatus);
+    configureBatchToolbar(currentListStatus);
+    document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+    document.getElementById('listPanelTitle').textContent =
+      currentListStatus === 'published' ? '已发布文章列表' : (currentListStatus === 'draft' ? '草稿箱列表' : '回收站列表');
+    document.getElementById('editorView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    const res = await fetch(`/api/admin/posts?status=${currentListStatus}`, {
+      headers: getAdminHeaders()
+    });
+    const { posts } = await res.json();
+    renderPostRows(posts, currentListStatus);
+  }
+
+  async function openSubscribersView(opts = {}) {
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'subscribers' });
+    }
+    configureBatchToolbar('published');
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+    document.getElementById('editorView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    document.getElementById('postsTable').style.display = 'none';
+    document.getElementById('commentsTable').style.display = 'none';
+    document.getElementById('subscribersTable').style.display = 'table';
+
+    const res = await fetch('/api/admin/subscribers', {
+      headers: getAdminHeaders()
+    });
+    const data = await res.json();
+    const list = data.subscribers || [];
+    const total = Number(data.total ?? list.length);
+    document.getElementById('listPanelTitle').textContent = `邮件订阅列表 (共 ${total} 人)`;
+    document.getElementById('subscriberTableBody').innerHTML = list.length
+      ? list.map((s) => {
+          const isNew = Number(s.is_read || 0) === 0;
+          const newTag = isNew ? '<span class="row-new-tag">新</span>' : '';
+          return `
+            <tr>
+              <td>${s.id}</td>
+              <td>${escHtml(s.email)}${newTag}</td>
+              <td>${escHtml(s.created_at || '')}</td>
+              <td>
+                <button class="btn btn-danger" onclick="deleteSubscriber(${s.id})">移除</button>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : `<tr><td colspan="4" style="color:#777;">暂无订阅邮箱</td></tr>`;
+
+    await markNotificationsRead('subscribers');
+  }
+
+  async function deleteSubscriber(id) {
+    if (!confirm('确认移除该订阅邮箱?')) return;
+    await fetch(`/api/admin/subscribers/${id}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders()
+    });
+    await openSubscribersView({ skipHash: true });
+  }
+
+  async function openCommentsView(opts = {}) {
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'comments' });
+    }
+    configureBatchToolbar('published');
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+    document.getElementById('editorView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    document.getElementById('postsTable').style.display = 'none';
+    document.getElementById('subscribersTable').style.display = 'none';
+    document.getElementById('commentsTable').style.display = 'table';
+
+    const res = await fetch('/api/admin/comments', {
+      headers: getAdminHeaders()
+    });
+    const data = await res.json();
+    const list = data.comments || [];
+    const total = Number(data.total ?? list.length);
+    document.getElementById('listPanelTitle').textContent = `留言列表 (共 ${total} 条)`;
+    document.getElementById('commentTableBody').innerHTML = list.length
+      ? list.map((c) => {
+          const isNew = Number(c.is_read || 0) === 0;
+          const newTag = isNew ? '<span class="row-new-tag">新</span>' : '';
+          const postIdNum = Number(c.post_id || 0);
+          const postLabel = c.post_title ? `#${postIdNum} ${c.post_title}` : `#${postIdNum}`;
+          const postLinkHtml = postIdNum > 0
+            ? `<a class="title-link" href="/post/${postIdNum}" target="_blank">${escHtml(postLabel)}</a>`
+            : `${escHtml(postLabel)}`;
+          return `
+            <tr>
+              <td>${c.id}</td>
+              <td>${postLinkHtml}</td>
+              <td>${escHtml(c.author || '访客')}${newTag}</td>
+              <td>${escHtml(c.email || '')}</td>
+              <td style="max-width:340px;white-space:pre-wrap;word-break:break-word;">${escHtml(c.content || '')}</td>
+              <td>${escHtml(c.created_at || '')}</td>
+              <td>
+                <button class="btn btn-danger" onclick="deleteComment(${c.id})">删除</button>
+              </td>
+            </tr>
+          `;
+        }).join('')
+      : `<tr><td colspan="7" style="color:#777;">暂无留言</td></tr>`;
+
+    await markNotificationsRead('comments');
+  }
+
+  async function deleteComment(id) {
+    if (!confirm('确认删除该条留言?')) return;
+    await fetch(`/api/admin/comments/${id}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders()
+    });
+    await openCommentsView({ skipHash: true });
+  }
+
+  async function openCategoryView(catId, catName, opts = {}) {
+    showPostsTableMode();
+    configureBatchToolbar('published');
+    currentFilterCategoryId = catId;
+    currentFilterCategoryName = catName || '未分类';
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'category', catId });
+    }
+    document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+    document.querySelectorAll('.side-item.active-cat').forEach((el) => el.classList.remove('active-cat'));
+    const activeSide = document.querySelector(`.side-item[data-cat-id="${catId}"]`);
+    if (activeSide) activeSide.classList.add('active-cat');
+    document.getElementById('listPanelTitle').textContent = `分类筛选: ${currentFilterCategoryName}`;
+    document.getElementById('editorView').style.display = 'none';
+    document.getElementById('listView').style.display = 'block';
+    const res = await fetch(`/api/admin/posts?status=published&category_id=${encodeURIComponent(catId)}`, {
+      headers: getAdminHeaders()
+    });
+    const { posts } = await res.json();
+    renderPostRows(posts, 'published');
+  }
+
+  async function editPost(id, opts = {}) {
+    if (!opts.skipHash) {
+      setAdminHash({ view: 'editor', postId: id });
+    }
+    const res = await fetch(`/api/admin/posts/${id}`, {
+      headers: getAdminHeaders()
+    });
+    const { post } = await res.json();
+    if (!post) return;
+    currentPostId = post.id;
+    ensureRandomDirKey(true);
+    currentPostType = post.post_type || 'essay';
+    isPublishedState = post.status === 'published';
+    updatePanelHeader();
+    document.getElementById('postTitle').value = post.title;
+    document.getElementById('postCategory').value = post.category_id;
+    setEditorValue(post.content_md);
+    setEditorMode('source');
+    document.getElementById('editorView').style.display = 'block';
+    document.getElementById('listView').style.display = 'none';
+    adjustVditorHeightByWindow();
+    if (!isPublishedState) startAutoSaveLoop();
+  }
+
+  async function deletePost(id, hard) {
+    if (!confirm(hard ? '彻底删除将同步清理 R2 中该文档截图, 确认?' : '移入回收站?')) return;
+    await fetch(`/api/admin/posts/${id}?hard=${hard}`, {
+      method: 'DELETE',
+      headers: getAdminHeaders()
+    });
+    if (currentFilterCategoryId) {
+      await openCategoryView(currentFilterCategoryId, currentFilterCategoryName, { skipHash: true });
+    } else {
+      await openListView(currentListStatus, { skipHash: true });
+    }
+  }
+</script>
+</body>
+</html>

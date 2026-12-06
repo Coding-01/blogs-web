@@ -443,36 +443,6 @@
       background: #363b40;
       color: #fff;
     }
-    .preview-toc-inline-box {
-      background: #2b2f33;
-      border: 1px solid #4c535b;
-      border-radius: 3px;
-      padding: 10px 14px;
-      margin: 0 0 18px;
-    }
-    .preview-toc-inline-title {
-      font-size: 12px;
-      font-weight: bold;
-      color: #9aa2ac;
-      margin-bottom: 6px;
-    }
-    .preview-toc-inline-list {
-      list-style: none !important;
-      margin: 0 !important;
-      padding: 0 !important;
-    }
-    .preview-toc-inline-list li {
-      margin: 2px 0 !important;
-    }
-    .preview-toc-inline-link {
-      color: #7aa2f7;
-      text-decoration: none;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .preview-toc-inline-link:hover {
-      text-decoration: underline;
-    }
 
     .preview-scroll-area {
       flex: 1;
@@ -1083,16 +1053,6 @@
     return headings;
   }
 
-  function buildInlineTocHtml(headings) {
-    if (!headings.length) return '';
-    const minLevel = Math.min(...headings.map((h) => h.level));
-    const itemsHtml = headings.map((h) => {
-      const indentPx = Math.max(0, (h.level - minLevel) * 16);
-      return `<li style="padding-left:${indentPx}px;"><a class="preview-toc-inline-link" href="#${h.id}" onclick="event.preventDefault();scrollPreviewToHeading('${h.id}');">${renderInlineMd(escHtml(h.text))}</a></li>`;
-    }).join('');
-    return `<div class="preview-toc-inline-box"><div class="preview-toc-inline-title">目录</div><ul class="preview-toc-inline-list">${itemsHtml}</ul></div>`;
-  }
-
   function renderOutlineSidebar(headings, active) {
     const aside = document.getElementById('previewOutlineSidebar');
     const listEl = document.getElementById('previewOutlineList');
@@ -1154,7 +1114,7 @@
       return `<a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:#7aa2f7;text-decoration:underline;">${text}</a>`;
     });
     out = out.replace(/`([^`\n]+)`/g, (_m, code) => `<code>${code}</code>`);
-    out = out.replace(/\*\*([^*\n]+)\*\*/g, (_m, bold) => `<strong>${bold}</strong>`);
+    out = out.replace(/\*\*([^\*\n]+)\*\*/g, (_m, bold) => `<strong>${bold}</strong>`);
     return out;
   }
 
@@ -1169,10 +1129,6 @@
 
   function renderMarkdownToHtml(md) {
     const normalized = String(md || '').replace(/\r\n/g, '\n');
-    const headings = extractHeadingsFromMarkdown(normalized);
-    const showToc = tocEnabled && headings.length > 0;
-    const inlineTocHtml = showToc ? buildInlineTocHtml(headings) : '';
-
     if (!normalized.trim()) {
       return '<p style="color:#9aa2ac;">暂无预览内容</p>';
     }
@@ -1190,9 +1146,6 @@
       }
 
       if (/^\[toc\]\s*$/i.test(line.trim())) {
-        if (inlineTocHtml) {
-          blocks.push(inlineTocHtml);
-        }
         i += 1;
         continue;
       }

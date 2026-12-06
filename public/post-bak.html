@@ -1,0 +1,286 @@
+<style>
+  .comment-box {
+    border: 1px solid var(--border, #263241);
+    background: var(--panel-bg, #131a24);
+    border-radius: 3px;
+    padding: 16px;
+    margin-top: 20px;
+  }
+  .comment-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--accent, #79c0ff);
+    margin-bottom: 12px;
+  }
+  .comment-field {
+    margin-bottom: 12px;
+  }
+  .comment-label {
+    display: block;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 5px;
+    color: var(--text, #e6edf3);
+  }
+  .comment-label .req {
+    color: #f85149;
+    margin-left: 3px;
+  }
+  .comment-input,
+  .comment-textarea {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border, #263241);
+    background: var(--bg, #0d1117);
+    color: var(--text, #e6edf3);
+    border-radius: 2px;
+    font-size: 13px;
+    outline: none;
+  }
+  .comment-input:focus,
+  .comment-textarea:focus {
+    border-color: var(--accent, #79c0ff);
+  }
+  .comment-textarea {
+    min-height: 96px;
+    resize: vertical;
+  }
+  .comment-hint {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted, #8b949e);
+    margin-top: 4px;
+  }
+  .comment-msg {
+    margin-top: 10px;
+    font-size: 13px;
+    min-height: 18px;
+  }
+  .comment-msg.err {
+    color: #f85149;
+  }
+  .comment-msg.ok {
+    color: #3fb950;
+  }
+  .comment-submit {
+    padding: 7px 18px;
+    background: #2b6695;
+    color: #fff;
+    border: none;
+    border-radius: 2px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .comment-submit:hover {
+    background: #1f4e78;
+  }
+  .comment-list {
+    margin-top: 16px;
+    border-top: 1px solid var(--border, #263241);
+    padding-top: 12px;
+  }
+  .comment-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--row-border, #1c2430);
+  }
+  .comment-item:last-child {
+    border-bottom: none;
+  }
+  .comment-meta {
+    font-size: 12px;
+    color: var(--muted, #8b949e);
+    margin-bottom: 4px;
+  }
+  .comment-content {
+    font-size: 13px;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+</style>
+
+<section class="comment-box" id="commentSection">
+  <div class="comment-title">留言</div>
+
+  <form id="commentForm" onsubmit="submitComment(event)">
+    <div class="comment-field">
+      <label class="comment-label" for="commentNickname">昵称</label>
+      <input
+        class="comment-input"
+        type="text"
+        id="commentNickname"
+        maxlength="40"
+        placeholder="昵称（可选，默认访客）"
+      />
+    </div>
+
+    <div class="comment-field">
+      <label class="comment-label" for="commentEmail">邮箱<span class="req">*</span></label>
+      <input
+        class="comment-input"
+        type="email"
+        id="commentEmail"
+        required
+        placeholder="请输入非 QQ 邮箱（如 name@gmail.com / outlook.com / 域名邮箱）"
+      />
+      <div class="comment-hint">
+        <span>不接受 QQ 邮箱（qq.com），仅用于必要联系，不会公开展示</span>
+      </div>
+    </div>
+
+    <div class="comment-field">
+      <label class="comment-label" for="commentContent">想法或问题<span class="req">*</span></label>
+      <textarea
+        class="comment-textarea"
+        id="commentContent"
+        required
+        placeholder="写下你的想法或问题（至少 15 个字）..."
+        oninput="updateCommentCount()"
+      ></textarea>
+      <div class="comment-hint">
+        <span>请认真描述你的想法或问题，最少 15 个字</span>
+        <span id="commentCharCount">0 / 15 字</span>
+      </div>
+    </div>
+
+    <button class="comment-submit" type="submit" id="commentSubmitBtn">提交留言</button>
+    <div class="comment-msg" id="commentMsg"></div>
+  </form>
+
+  <div class="comment-list" id="commentList">
+    <div style="color: var(--muted, #8b949e); font-size: 13px;">暂无留言</div>
+  </div>
+</section>
+
+<script>
+  const MIN_COMMENT_CHARS = 15;
+
+  function charLen(str) {
+    return [...(str || '').trim()].length;
+  }
+
+  function updateCommentCount() {
+    const el = document.getElementById('commentContent');
+    const countEl = document.getElementById('commentCharCount');
+    if (!el || !countEl) return;
+    const len = charLen(el.value);
+    countEl.textContent = `${len} / ${MIN_COMMENT_CHARS} 字`;
+    countEl.style.color = len >= MIN_COMMENT_CHARS ? '#3fb950' : '';
+  }
+
+  function isForbiddenQqEmail(email) {
+    const lower = (email || '').trim().toLowerCase();
+    const atIdx = lower.lastIndexOf('@');
+    if (atIdx === -1) return false;
+    const domain = lower.slice(atIdx + 1);
+    return domain === 'qq.com' || domain.endsWith('.qq.com');
+  }
+
+  function isValidEmailFormat(email) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test((email || '').trim());
+  }
+
+  function setCommentMsg(text, isErr) {
+    const el = document.getElementById('commentMsg');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `comment-msg ${isErr ? 'err' : 'ok'}`;
+  }
+
+  function getPostIdForComment() {
+    if (typeof window.CURRENT_POST_ID !== 'undefined' && window.CURRENT_POST_ID) {
+      return window.CURRENT_POST_ID;
+    }
+    const m = window.location.pathname.match(/\/post\/(\d+)/);
+    return m ? Number(m[1]) : 0;
+  }
+
+  function renderComments(comments) {
+    const listEl = document.getElementById('commentList');
+    if (!listEl) return;
+    if (!Array.isArray(comments) || comments.length === 0) {
+      listEl.innerHTML = '<div style="color: var(--muted, #8b949e); font-size: 13px;">暂无留言</div>';
+      return;
+    }
+    listEl.innerHTML = comments.map((c) => {
+      const nick = (c.nickname || '访客').replace(/[<>&"]/g, (ch) => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'
+      }[ch]));
+      const body = (c.content || '').replace(/[<>&"]/g, (ch) => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;'
+      }[ch]));
+      return `
+        <div class="comment-item">
+          <div class="comment-meta"><strong>${nick}</strong> · ${c.created_at || ''}</div>
+          <div class="comment-content">${body}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function loadComments() {
+    const postId = getPostIdForComment();
+    if (!postId) return;
+    try {
+      const res = await fetch(`/api/public/comments?post_id=${encodeURIComponent(postId)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      renderComments(data.comments || []);
+    } catch (_e) {}
+  }
+
+  async function submitComment(event) {
+    event.preventDefault();
+    const nicknameRaw = document.getElementById('commentNickname').value.trim();
+    const email = document.getElementById('commentEmail').value.trim();
+    const content = document.getElementById('commentContent').value.trim();
+    const len = charLen(content);
+
+    if (!email || !isValidEmailFormat(email)) {
+      setCommentMsg('请填写有效的邮箱地址。', true);
+      return;
+    }
+    if (isForbiddenQqEmail(email)) {
+      setCommentMsg('请留非 QQ 邮箱（不接受 qq.com），否则无法提交留言。', true);
+      return;
+    }
+    if (!content || len < MIN_COMMENT_CHARS) {
+      setCommentMsg(`想法或问题至少需要 ${MIN_COMMENT_CHARS} 个字，当前 ${len} 个字。`, true);
+      return;
+    }
+
+    const btn = document.getElementById('commentSubmitBtn');
+    btn.disabled = true;
+    setCommentMsg('正在提交...', false);
+
+    try {
+      const res = await fetch('/api/public/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          post_id: getPostIdForComment(),
+          nickname: nicknameRaw || '访客',
+          email,
+          content
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setCommentMsg(data.error || `提交失败（状态码: ${res.status}）`, true);
+        return;
+      }
+      document.getElementById('commentForm').reset();
+      updateCommentCount();
+      setCommentMsg('留言已提交。', false);
+      await loadComments();
+    } catch (_e) {
+      setCommentMsg('网络异常，请稍后重试。', true);
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  updateCommentCount();
+  loadComments();
+</script>
