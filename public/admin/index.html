@@ -330,6 +330,7 @@
     .preview-pos-switch {
       display: inline-flex;
       gap: 6px;
+      align-items: center;
     }
     .preview-pos-btn {
       padding: 2px 8px;
@@ -626,11 +627,12 @@
             <div class="preview-pane-bar">
               <span>实时预览</span>
               <div class="preview-pos-switch">
+                <button type="button" class="preview-pos-btn" id="btnSyncCursor" onclick="syncPreviewToCursorLine()">定位光标</button>
                 <button type="button" class="preview-pos-btn active" id="btnPreviewSide" onclick="setPreviewPosition('side')">右侧预览</button>
                 <button type="button" class="preview-pos-btn" id="btnPreviewBottom" onclick="setPreviewPosition('bottom')">下方预览</button>
               </div>
             </div>
-            <div class="preview-scroll-area">
+            <div class="preview-scroll-area" id="previewScrollArea">
               <div class="typora-rendered-doc" id="renderedPreviewDoc"></div>
             </div>
           </div>
@@ -875,6 +877,24 @@
     const lineEl = document.getElementById('sourceLineNumbers');
     if (!ta || !lineEl) return;
     lineEl.scrollTop = ta.scrollTop;
+  }
+
+  function syncPreviewToCursorLine() {
+    const ta = document.getElementById('sourceTextarea');
+    const scrollArea = document.getElementById('previewScrollArea');
+    if (!ta || !scrollArea) return;
+
+    const val = ta.value || '';
+    const caretPos = ta.selectionStart ?? 0;
+    const currentLine = val.slice(0, caretPos).split('\n').length;
+    const totalLines = Math.max(1, val.split('\n').length);
+    const ratio = totalLines > 1 ? Math.min(1, Math.max(0, (currentLine - 1) / (totalLines - 1))) : 0;
+
+    const maxScroll = Math.max(0, scrollArea.scrollHeight - scrollArea.clientHeight);
+    scrollArea.scrollTo({
+      top: Math.round(maxScroll * ratio),
+      behavior: 'smooth'
+    });
   }
 
   function splitTableRow(line) {
