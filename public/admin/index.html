@@ -257,24 +257,34 @@
       display: flex;
       width: 100%;
       height: 100%;
-      overflow: auto;
+      overflow: hidden;
       background: #363b40;
     }
     #sourceLineNumbers {
-      width: 48px;
-      padding: 16px 8px 16px 0;
+      width: 56px;
+      min-width: 56px;
+      height: 100%;
+      padding: 16px 10px 16px 0;
       text-align: right;
       user-select: none;
+      overflow: hidden;
+      white-space: pre;
+      word-break: normal;
+      overflow-wrap: normal;
       font-family: Consolas, "Courier New", monospace;
       font-size: 15px;
-      line-height: 1.7;
+      line-height: 25.5px;
       color: #7d8590;
       background: #363b40;
+      border-right: 1px solid #444a50;
       flex-shrink: 0;
     }
     #sourceTextarea {
       flex: 1;
-      min-height: 100%;
+      width: 100%;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: auto;
       border: none;
       outline: none;
       resize: none;
@@ -283,7 +293,7 @@
       color: #c8cfd8;
       font-family: Consolas, "Courier New", monospace;
       font-size: 15px;
-      line-height: 1.7;
+      line-height: 25.5px;
       caret-color: #ffffff;
       white-space: pre-wrap;
       word-break: break-word;
@@ -556,7 +566,7 @@
             </button>
             <!-- 4. 引用 "" -->
             <button type="button" class="cnblogs-icon-btn" title="引用" onclick="insertMdSnippet('> 引用内容\n')">
-              <svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c-1.25-.756-2.017-2-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c-1.25-.757-2.017-2-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
             </button>
             <!-- 5. 表格 -->
             <button type="button" class="cnblogs-icon-btn" title="表格" onclick="insertMdSnippet('\n| 列1 | 列2 |\n| --- | --- |\n| 内容1 | 内容2 |\n')">
@@ -608,7 +618,7 @@
             <div id="sourceCodeBox">
               <div class="source-editor-wrap">
                 <div id="sourceLineNumbers">1</div>
-                <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)"></textarea>
+                <textarea id="sourceTextarea" placeholder="在此使用 Markdown 编写内容..." oninput="handleSourceInput()" onkeydown="handleSourceKeyDown(event)" onscroll="syncSourceLineNumbersScroll()"></textarea>
               </div>
             </div>
           </div>
@@ -857,6 +867,14 @@
     if (!ta || !lineEl) return;
     const lineCount = Math.max(1, ta.value.split('\n').length);
     lineEl.textContent = Array.from({ length: lineCount }, (_v, idx) => String(idx + 1)).join('\n');
+    syncSourceLineNumbersScroll();
+  }
+
+  function syncSourceLineNumbersScroll() {
+    const ta = document.getElementById('sourceTextarea');
+    const lineEl = document.getElementById('sourceLineNumbers');
+    if (!ta || !lineEl) return;
+    lineEl.scrollTop = ta.scrollTop;
   }
 
   function splitTableRow(line) {
