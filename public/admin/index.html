@@ -556,7 +556,7 @@
             </button>
             <!-- 4. 引用 "" -->
             <button type="button" class="cnblogs-icon-btn" title="引用" onclick="insertMdSnippet('> 引用内容\n')">
-              <svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
+              <svg viewBox="0 0 24 24"><path d="M3 21c3 0 7-1 7-8V5c-1.25-.756-2.017-2-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c-1.25-.757-2.017-2-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>
             </button>
             <!-- 5. 表格 -->
             <button type="button" class="cnblogs-icon-btn" title="表格" onclick="insertMdSnippet('\n| 列1 | 列2 |\n| --- | --- |\n| 内容1 | 内容2 |\n')">
@@ -1111,11 +1111,26 @@
     if (fenceCountBefore % 2 === 1) return false;
 
     const rest = val.slice(pos);
-    const afterHasClosing = rest.split('\n').some((l) => /^```\s*$/.test(l.trim()));
-    if (afterHasClosing) return false;
+    const afterLines = rest.split('\n');
+    let nextOpenDepth = 0;
+    let hasUnmatchedClosingForCurrent = false;
+    for (let i = 1; i < afterLines.length; i++) {
+      const trimmed = afterLines[i].trim();
+      if (/^```[a-zA-Z0-9_-]+/.test(trimmed)) {
+        nextOpenDepth += 1;
+      } else if (trimmed === '```') {
+        if (nextOpenDepth > 0) {
+          nextOpenDepth -= 1;
+        } else {
+          hasUnmatchedClosingForCurrent = true;
+          break;
+        }
+      }
+    }
+    if (hasUnmatchedClosingForCurrent) return false;
 
     const openHeader = triggerChar === ' ' ? '```shell ' : '```shell';
-    const tail = triggerChar === ' ' ? '\n\n```' : '\n\n```';
+    const tail = '\n\n```';
     const next = val.slice(0, lineStart) + openHeader + tail + rest;
     ta.value = next;
     markdownSource = next;
