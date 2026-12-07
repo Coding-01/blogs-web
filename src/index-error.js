@@ -130,8 +130,39 @@ function renderInlineMarkdown(escapedText) {
   return out;
 }
 
+function hasLeadingTocMarker(md) {
+  const normalized = String(md || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    return /^\[toc\]$/i.test(trimmed);
+  }
+  return false;
+}
+
+function stripLeadingTocMarker(md) {
+  const normalized = String(md || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const lines = normalized.split('\n');
+  let removed = false;
+  const outLines = [];
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!removed && !trimmed) {
+      outLines.push(line);
+      continue;
+    }
+    if (!removed && /^\[toc\]$/i.test(trimmed)) {
+      removed = true;
+      continue;
+    }
+    outLines.push(line);
+  }
+  return outLines.join('\n');
+}
+
 function renderSimpleMarkdown(md) {
-  const normalized = String(md || '').replace(/\r\n/g, '\n');
+  const normalized = stripLeadingTocMarker(String(md || '')).replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
   const blocks = [];
   let i = 0;
@@ -269,7 +300,6 @@ function isAdminAuthorized(request, env) {
   return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
 }
 
-// 邮件通知接口: 配置 MAIL_API_KEY, MAIL_FROM, NOTIFY_EMAIL (可选 MAIL_API_URL) 后自动发信
 async function sendNotificationEmail(env, { subject, text }) {
   const apiKey = String(env.MAIL_API_KEY || '').trim();
   const fromAddr = String(env.MAIL_FROM || '').trim();
@@ -305,9 +335,7 @@ async function sendNotificationEmail(env, { subject, text }) {
     let parsedBody = rawBody;
     try {
       parsedBody = JSON.parse(rawBody);
-    } catch (_e) {
-      // 非 JSON 响应保留文本
-    }
+    } catch (_e) {}
     return {
       queued: resp.ok,
       status: resp.status,
@@ -334,19 +362,13 @@ async function ensureSubscribersTableSafe(env) {
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
-  } catch (_e) {
-    // 忽略并发建表
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN is_read INTEGER DEFAULT 0`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
 }
 
 async function ensureCommentsTableSafe(env) {
@@ -363,28 +385,20 @@ async function ensureCommentsTableSafe(env) {
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
-  } catch (_e) {
-    // 忽略并发建表
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE comments ADD COLUMN email TEXT NOT NULL DEFAULT ''`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE comments ADD COLUMN is_read INTEGER DEFAULT 0`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
 }
 
 async function ensureViewsColumnSafe(env) {
   if (!env.DB) return;
   try {
     await env.DB.prepare(`ALTER TABLE posts ADD COLUMN views INTEGER DEFAULT 0`).run();
-  } catch (_e) {
-    // 列已存在或并发补列时忽略
-  }
+  } catch (_e) {}
 }
 
 async function incrementPostViews(env, postId) {
@@ -398,9 +412,7 @@ async function incrementPostViews(env, postId) {
       await ensureViewsColumnSafe(env);
       try {
         await env.DB.prepare(sql).bind(postId).run();
-      } catch (_e) {
-        // 忽略
-      }
+      } catch (_e) {}
     }
   }
 }
@@ -878,6 +890,7 @@ async function renderPublicPostPage(request, env, postId) {
   }
 
   const initialTheme = getThemeFromRequest(request);
+  const tocEnabledByPost = hasLeadingTocMarker(post.content_md);
   const bodyHtml = renderSimpleMarkdown(post.content_md);
   const safePostId = Number(post.id);
   const html = `<!DOCTYPE html>
@@ -973,6 +986,102 @@ async function renderPublicPostPage(request, env, postId) {
     .top-nav { margin-bottom: 20px; font-size: 13px; font-family: "Microsoft YaHei", sans-serif; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .top-nav a { color: var(--link); text-decoration: none; }
     .top-nav a:hover { text-decoration: underline; }
+    .top-right-controls { display: inline-flex; align-items: center; gap: 10px; }
+    .post-toc-slide-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .post-toc-slide-toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .post-toc-slide-track {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #4b525a;
+      transition: background-color 0.2s ease;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .post-toc-slide-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e6edf3;
+      transition: transform 0.2s ease;
+    }
+    .post-toc-slide-toggle input:checked + .post-toc-slide-track {
+      background: #2ea043;
+    }
+    .post-toc-slide-toggle input:checked + .post-toc-slide-track::after {
+      transform: translateX(16px);
+    }
+    .post-outline-layout {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .post-outline-sidebar {
+      display: none;
+      width: 220px;
+      min-width: 180px;
+      max-width: 250px;
+      background: var(--box-bg);
+      border: 1px solid var(--box-border);
+      border-radius: 3px;
+      padding: 10px 8px;
+      flex-shrink: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    .post-outline-sidebar.visible {
+      display: block;
+    }
+    .post-outline-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--muted);
+      padding: 0 6px 8px;
+      border-bottom: 1px solid var(--box-border);
+      margin-bottom: 6px;
+    }
+    .post-outline-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 4px 6px;
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: "Microsoft YaHei", sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .post-outline-item:hover {
+      background: rgba(122, 162, 247, 0.14);
+      color: var(--link);
+    }
+    .post-outline-content {
+      flex: 1;
+      min-width: 0;
+    }
     .theme-switch { display: inline-flex; border: 1px solid var(--box-border); border-radius: 3px; overflow: hidden; background: var(--box-bg); }
     .theme-btn { border: none; background: transparent; color: var(--text); padding: 4px 10px; font-size: 12px; font-family: "Microsoft YaHei", sans-serif; font-weight: normal; cursor: pointer; }
     .theme-btn + .theme-btn { border-left: 1px solid var(--box-border); }
@@ -1084,10 +1193,12 @@ async function renderPublicPostPage(request, env, postId) {
     (function () {
       try {
         var saved = localStorage.getItem('BLOG_BG_THEME');
+        var target = (saved === 'light' || saved === 'black' || saved === 'darkgray') ? saved : 'darkgray';
+        document.cookie = 'blog_bg_theme=' + target + '; path=/; max-age=31536000; SameSite=Lax';
         document.body.classList.remove('theme-light', 'theme-black');
-        if (saved === 'light') {
+        if (target === 'light') {
           document.body.classList.add('theme-light');
-        } else if (saved === 'black') {
+        } else if (target === 'black') {
           document.body.classList.add('theme-black');
         }
       } catch (_e) {}
@@ -1095,14 +1206,27 @@ async function renderPublicPostPage(request, env, postId) {
   </script>
   <div class="top-nav">
     <a href="/">返回 xiaowan.uk 首页</a>
-    <div class="theme-switch" role="group" aria-label="背景切换">
-      <button type="button" class="theme-btn active" id="btnDarkGray" onclick="setTheme('darkgray')">深灰</button>
-      <button type="button" class="theme-btn" id="btnLight" onclick="setTheme('light')">纯白</button>
-      <button type="button" class="theme-btn" id="btnBlack" onclick="setTheme('black')">黑色</button>
+    <div class="top-right-controls">
+      ${tocEnabledByPost ? `<label class="post-toc-slide-toggle" id="postTocToggleWrap" title="打开后识别所有 # 标题并在最左侧显示大纲">
+        <input type="checkbox" id="postTocSwitch" onchange="togglePostOutline(this.checked)" />
+        <span class="post-toc-slide-track"></span>
+        <span>显示目录</span>
+      </label>` : ''}
+      <div class="theme-switch" role="group" aria-label="背景切换">
+        <button type="button" class="theme-btn active" id="btnDarkGray" onclick="setTheme('darkgray')">深灰</button>
+        <button type="button" class="theme-btn" id="btnLight" onclick="setTheme('light')">纯白</button>
+        <button type="button" class="theme-btn" id="btnBlack" onclick="setTheme('black')">黑色</button>
+      </div>
     </div>
   </div>
   <h1>${escapeHtml(post.title)}</h1>
   <div class="meta">发布时间: ${escapeHtml(post.created_at)} · 阅读: ${Number(post.views || 0)}</div>
+  <div class="post-outline-layout" id="postOutlineLayout">
+    <aside class="post-outline-sidebar" id="postOutlineSidebar">
+      <div class="post-outline-title">大纲</div>
+      <div id="postOutlineList"></div>
+    </aside>
+    <div class="post-outline-content" id="postOutlineContent">
   <div class="content">${bodyHtml}</div>
 
   <section class="box">
@@ -1137,10 +1261,14 @@ async function renderPublicPostPage(request, env, postId) {
     <div class="msg" id="cmtMsg"></div>
     <div class="comment-list" id="commentList"></div>
   </section>
+    </div>
+  </div>
 
   <script>
     const POST_ID = ${safePostId};
     const MIN_COMMENT_CHARS = 15;
+    const HAS_TOC_MARKER = ${tocEnabledByPost ? 'true' : 'false'};
+    let postTocEnabled = false;
 
     function countChars(str) {
       return [...String(str || '').trim()].length;
@@ -1282,9 +1410,65 @@ async function renderPublicPostPage(request, env, postId) {
       }
     }
 
+    function collectPostHeadings() {
+      const container = document.querySelector('.content');
+      if (!container) return [];
+      const nodes = [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+      return nodes.map((el, idx) => {
+        if (!el.id) el.id = 'post-toc-h-' + idx;
+        const level = Number(String(el.tagName || 'H2').replace(/^H/i, '')) || 2;
+        return {
+          id: el.id,
+          level,
+          text: (el.textContent || '').trim()
+        };
+      }).filter((h) => h.text);
+    }
+
+    function scrollPostToHeading(id) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderPostOutline() {
+      const aside = document.getElementById('postOutlineSidebar');
+      const listEl = document.getElementById('postOutlineList');
+      if (!aside || !listEl) return;
+      if (!HAS_TOC_MARKER || !postTocEnabled) {
+        aside.classList.remove('visible');
+        listEl.innerHTML = '';
+        return;
+      }
+      const headings = collectPostHeadings();
+      if (!headings.length) {
+        aside.classList.remove('visible');
+        listEl.innerHTML = '';
+        return;
+      }
+      const minLevel = Math.min(...headings.map((h) => h.level));
+      listEl.innerHTML = headings.map((h) => {
+        const indentPx = 6 + Math.max(0, (h.level - minLevel) * 12);
+        const safeText = esc(h.text);
+        return '<button type="button" class="post-outline-item" style="padding-left:' + indentPx + 'px;" title="' + safeText + '" onclick="scrollPostToHeading(\'' + h.id + '\')">' + safeText + '</button>';
+      }).join('');
+      aside.classList.add('visible');
+    }
+
+    function togglePostOutline(checked) {
+      if (!HAS_TOC_MARKER) return;
+      postTocEnabled = !!checked;
+      const sw = document.getElementById('postTocSwitch');
+      if (sw && sw.checked !== postTocEnabled) sw.checked = postTocEnabled;
+      renderPostOutline();
+    }
+
+    window.renderPostOutline = renderPostOutline;
+
     setTheme(getActiveTheme());
     updateCmtCount();
     loadComments();
+    renderPostOutline();
   </script>
 </body>
 </html>`;
