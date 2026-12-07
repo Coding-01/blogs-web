@@ -131,7 +131,7 @@ function renderInlineMarkdown(escapedText) {
 }
 
 function hasLeadingTocMarker(md) {
-  const normalized = String(md || '').replace(/\r\n/g, '\n');
+  const normalized = String(md || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
   for (const line of lines) {
     const trimmed = line.trim();
@@ -142,7 +142,7 @@ function hasLeadingTocMarker(md) {
 }
 
 function stripLeadingTocMarker(md) {
-  const normalized = String(md || '').replace(/\r\n/g, '\n');
+  const normalized = String(md || '').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
   const lines = normalized.split('\n');
   let removed = false;
   const outLines = [];
@@ -1055,9 +1055,9 @@ async function renderPublicPostPage(request, env, postId) {
     }
     .post-outline-sidebar {
       display: none;
-      width: 210px;
-      min-width: 170px;
-      max-width: 240px;
+      width: 220px;
+      min-width: 180px;
+      max-width: 250px;
       background: var(--box-bg);
       border: 1px solid var(--box-border);
       border-radius: 3px;
@@ -1066,7 +1066,7 @@ async function renderPublicPostPage(request, env, postId) {
       font-family: "Microsoft YaHei", sans-serif;
     }
     .post-outline-sidebar.visible {
-      display: block;
+      display: block !important;
     }
     .post-outline-title {
       font-size: 12px;
