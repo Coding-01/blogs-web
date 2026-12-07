@@ -300,7 +300,6 @@ function isAdminAuthorized(request, env) {
   return headerToken === env.ADMIN_TOKEN || bearerToken === env.ADMIN_TOKEN;
 }
 
-// 邮件通知接口: 配置 MAIL_API_KEY, MAIL_FROM, NOTIFY_EMAIL (可选 MAIL_API_URL) 后自动发信
 async function sendNotificationEmail(env, { subject, text }) {
   const apiKey = String(env.MAIL_API_KEY || '').trim();
   const fromAddr = String(env.MAIL_FROM || '').trim();
@@ -336,9 +335,7 @@ async function sendNotificationEmail(env, { subject, text }) {
     let parsedBody = rawBody;
     try {
       parsedBody = JSON.parse(rawBody);
-    } catch (_e) {
-      // 非 JSON 响应保留文本
-    }
+    } catch (_e) {}
     return {
       queued: resp.ok,
       status: resp.status,
@@ -365,19 +362,13 @@ async function ensureSubscribersTableSafe(env) {
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
-  } catch (_e) {
-    // 忽略并发建表
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE subscribers ADD COLUMN is_read INTEGER DEFAULT 0`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
 }
 
 async function ensureCommentsTableSafe(env) {
@@ -394,28 +385,20 @@ async function ensureCommentsTableSafe(env) {
         created_at TEXT DEFAULT CURRENT_TIMESTAMP
       )`
     ).run();
-  } catch (_e) {
-    // 忽略并发建表
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE comments ADD COLUMN email TEXT NOT NULL DEFAULT ''`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
   try {
     await env.DB.prepare(`ALTER TABLE comments ADD COLUMN is_read INTEGER DEFAULT 0`).run();
-  } catch (_e) {
-    // 列已存在时忽略
-  }
+  } catch (_e) {}
 }
 
 async function ensureViewsColumnSafe(env) {
   if (!env.DB) return;
   try {
     await env.DB.prepare(`ALTER TABLE posts ADD COLUMN views INTEGER DEFAULT 0`).run();
-  } catch (_e) {
-    // 列已存在或并发补列时忽略
-  }
+  } catch (_e) {}
 }
 
 async function incrementPostViews(env, postId) {
@@ -429,9 +412,7 @@ async function incrementPostViews(env, postId) {
       await ensureViewsColumnSafe(env);
       try {
         await env.DB.prepare(sql).bind(postId).run();
-      } catch (_e) {
-        // 忽略
-      }
+      } catch (_e) {}
     }
   }
 }
@@ -1066,7 +1047,7 @@ async function renderPublicPostPage(request, env, postId) {
       font-family: "Microsoft YaHei", sans-serif;
     }
     .post-outline-sidebar.visible {
-      display: block !important;
+      display: block;
     }
     .post-outline-title {
       font-size: 12px;
@@ -1212,10 +1193,12 @@ async function renderPublicPostPage(request, env, postId) {
     (function () {
       try {
         var saved = localStorage.getItem('BLOG_BG_THEME');
+        var target = (saved === 'light' || saved === 'black' || saved === 'darkgray') ? saved : 'darkgray';
+        document.cookie = 'blog_bg_theme=' + target + '; path=/; max-age=31536000; SameSite=Lax';
         document.body.classList.remove('theme-light', 'theme-black');
-        if (saved === 'light') {
+        if (target === 'light') {
           document.body.classList.add('theme-light');
-        } else if (saved === 'black') {
+        } else if (target === 'black') {
           document.body.classList.add('theme-black');
         }
       } catch (_e) {}
