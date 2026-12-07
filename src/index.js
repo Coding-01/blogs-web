@@ -996,6 +996,113 @@ async function renderPublicPostPage(request, env, postId) {
       border-bottom: 1px solid var(--border);
     }
 
+    .post-outline-bar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding: 6px 12px;
+      background: var(--box-bg);
+      border: 1px solid var(--box-border);
+      border-radius: 3px;
+      margin-bottom: 14px;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    .post-toc-slide-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+      color: var(--text);
+      font-size: 12px;
+    }
+    .post-toc-slide-toggle input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .post-toc-slide-track {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #4b525a;
+      transition: background-color 0.2s ease;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .post-toc-slide-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #e6edf3;
+      transition: transform 0.2s ease;
+    }
+    .post-toc-slide-toggle input:checked + .post-toc-slide-track {
+      background: #2ea043;
+    }
+    .post-toc-slide-toggle input:checked + .post-toc-slide-track::after {
+      transform: translateX(16px);
+    }
+    .post-outline-layout {
+      display: flex;
+      gap: 18px;
+      align-items: flex-start;
+    }
+    .post-outline-sidebar {
+      display: none;
+      width: 210px;
+      min-width: 170px;
+      max-width: 240px;
+      background: var(--box-bg);
+      border: 1px solid var(--box-border);
+      border-radius: 3px;
+      padding: 10px 8px;
+      flex-shrink: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+    }
+    .post-outline-sidebar.visible {
+      display: block;
+    }
+    .post-outline-title {
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--muted);
+      padding: 0 6px 8px;
+      border-bottom: 1px solid var(--box-border);
+      margin-bottom: 6px;
+    }
+    .post-outline-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 4px 6px;
+      border-radius: 2px;
+      cursor: pointer;
+      font-family: "Microsoft YaHei", sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .post-outline-item:hover {
+      background: rgba(122, 162, 247, 0.14);
+      color: var(--link);
+    }
+    .post-outline-content {
+      flex: 1;
+      min-width: 0;
+    }
+
     .content h1 {
       font-family: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", Georgia, serif;
       font-size: 36px;
@@ -1103,6 +1210,19 @@ async function renderPublicPostPage(request, env, postId) {
   </div>
   <h1>${escapeHtml(post.title)}</h1>
   <div class="meta">发布时间: ${escapeHtml(post.created_at)} · 阅读: ${Number(post.views || 0)}</div>
+  <div class="post-outline-bar" id="postOutlineBar">
+    <label class="post-toc-slide-toggle" title="打开后识别所有 # 标题并显示左侧大纲">
+      <input type="checkbox" id="postTocSwitch" onchange="togglePostOutline(this.checked)" />
+      <span class="post-toc-slide-track"></span>
+      <span>显示目录</span>
+    </label>
+  </div>
+  <div class="post-outline-layout" id="postOutlineLayout">
+    <aside class="post-outline-sidebar" id="postOutlineSidebar">
+      <div class="post-outline-title">大纲</div>
+      <div id="postOutlineList"></div>
+    </aside>
+    <div class="post-outline-content" id="postOutlineContent">
   <div class="content">${bodyHtml}</div>
 
   <section class="box">
@@ -1137,10 +1257,13 @@ async function renderPublicPostPage(request, env, postId) {
     <div class="msg" id="cmtMsg"></div>
     <div class="comment-list" id="commentList"></div>
   </section>
+    </div>
+  </div>
 
   <script>
     const POST_ID = ${safePostId};
     const MIN_COMMENT_CHARS = 15;
+    let postTocEnabled = false;
 
     function countChars(str) {
       return [...String(str || '').trim()].length;
@@ -1282,9 +1405,59 @@ async function renderPublicPostPage(request, env, postId) {
       }
     }
 
+    function collectPostHeadings() {
+      const container = document.querySelector('.content');
+      if (!container) return [];
+      const nodes = [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+      return nodes.map((el, idx) => {
+        if (!el.id) el.id = 'post-toc-h-' + idx;
+        const level = Number(String(el.tagName || 'H2').replace(/^H/i, '')) || 2;
+        return {
+          id: el.id,
+          level,
+          text: (el.textContent || '').trim()
+        };
+      }).filter((h) => h.text);
+    }
+
+    function scrollPostToHeading(id) {
+      const target = document.getElementById(id);
+      if (!target) return;
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderPostOutline() {
+      const aside = document.getElementById('postOutlineSidebar');
+      const listEl = document.getElementById('postOutlineList');
+      if (!aside || !listEl) return;
+      const headings = collectPostHeadings();
+      if (!postTocEnabled || !headings.length) {
+        aside.classList.remove('visible');
+        listEl.innerHTML = '';
+        return;
+      }
+      const minLevel = Math.min(...headings.map((h) => h.level));
+      listEl.innerHTML = headings.map((h) => {
+        const indentPx = 6 + Math.max(0, (h.level - minLevel) * 12);
+        const safeText = esc(h.text);
+        return '<button type="button" class="post-outline-item" style="padding-left:' + indentPx + 'px;" title="' + safeText + '" onclick="scrollPostToHeading(\'' + h.id + '\')">' + safeText + '</button>';
+      }).join('');
+      aside.classList.add('visible');
+    }
+
+    function togglePostOutline(checked) {
+      postTocEnabled = !!checked;
+      const sw = document.getElementById('postTocSwitch');
+      if (sw && sw.checked !== postTocEnabled) sw.checked = postTocEnabled;
+      renderPostOutline();
+    }
+
+    window.renderPostOutline = renderPostOutline;
+
     setTheme(getActiveTheme());
     updateCmtCount();
     loadComments();
+    renderPostOutline();
   </script>
 </body>
 </html>`;
