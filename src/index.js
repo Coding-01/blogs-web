@@ -1204,7 +1204,7 @@ async function renderPublicPostPage(request, env, postId) {
   <div class="top-nav">
     <a href="/">返回 xiaowan.uk 首页</a>
     <div class="top-right-controls">
-      ${tocEnabledByPost ? `<label class="post-toc-slide-toggle" id="postTocToggleWrap" title="打开后在最左侧显示目录">
+      ${tocEnabledByPost ? `<label class="post-toc-slide-toggle" id="postTocToggleWrap" title="打开后识别所有 # 标题并在最左侧显示目录">
         <input type="checkbox" id="postTocSwitch" onchange="togglePostOutline(this.checked)" />
         <span class="post-toc-slide-track"></span>
         <span>显示目录</span>
@@ -1410,32 +1410,16 @@ async function renderPublicPostPage(request, env, postId) {
     function collectPostHeadings() {
       const container = document.querySelector('.content');
       if (!container) return [];
-      const hNodes = [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')];
-      if (hNodes.length) {
-        return hNodes.map((el, idx) => {
-          if (!el.id) el.id = 'post-toc-h-' + idx;
-          const level = Number(String(el.tagName || 'H2').replace(/^H/i, '')) || 2;
-          return {
-            id: el.id,
-            level,
-            text: (el.textContent || '').trim()
-          };
-        }).filter((h) => h.text);
-      }
-      const fallbackNodes = [...container.querySelectorAll('li, p')];
-      const items = [];
-      fallbackNodes.forEach((el, idx) => {
-        const raw = (el.textContent || '').trim();
-        if (!raw) return;
-        const label = raw.length > 28 ? raw.slice(0, 28) + '...' : raw;
-        if (!el.id) el.id = 'post-toc-item-' + idx;
-        items.push({
+      const nodes = [...container.querySelectorAll('h1, h2, h3, h4, h5, h6')];
+      return nodes.map((el, idx) => {
+        if (!el.id) el.id = 'post-toc-h-' + idx;
+        const level = Number(String(el.tagName || 'H2').replace(/^H/i, '')) || 2;
+        return {
           id: el.id,
-          level: 2,
-          text: label
-        });
-      });
-      return items.slice(0, 12);
+          level,
+          text: (el.textContent || '').trim()
+        };
+      }).filter((h) => h.text);
     }
 
     function scrollPostToHeading(id) {
